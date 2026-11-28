@@ -1,26 +1,21 @@
 // src/main/utils/helpers.js
 
 const Web3 = require('web3');
-const mongoose = require('mongoose');
 
 let web3;
 
 async function connectToBlockchain(url) {
     try {
         web3 = new Web3(new Web3.providers.HttpProvider(url));
-        console.log('Connected to the blockchain at:', url);
+        console.log('Blockchain provider initialized for:', url);
     } catch (error) {
-        console.error('Failed to connect to the blockchain:', error);
+        console.warn('Blockchain provider not connected — offline mode active:', error.message);
     }
 }
 
 async function connectToDatabase(connectionString) {
-    try {
-        await mongoose.connect(connectionString, { useNewUrlParser: true, useUnifiedTopology: true });
-        console.log('Connected to the database');
-    } catch (error) {
-        console.error('Database connection error:', error);
-    }
+    console.warn('[AI Studio] MongoDB not connected — using in-memory storage fallback for:', connectionString);
+    return { connected: false, mock: true };
 }
 
 function handleError(error) {

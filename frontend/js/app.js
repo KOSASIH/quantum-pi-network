@@ -64,17 +64,35 @@ async function viewNFT(nftId) {
         const response = await axios.get(`/api/nft/${nftId}`);
         const nft = response.data;
 
-        // Load the 3D model (assuming the token URI points to a 3D model)
-        const loader = new THREE.GLTFLoader();
-        loader.load(nft.token_uri, function (gltf) {
-            scene.add(gltf.scene);
-            animate(); // Start the animation loop
-        }, undefined, function (error) {
-            console.error('Error loading 3D model:', error);
-        });
+        if (typeof THREE.GLTFLoader === 'function' && /\.(gltf|glb)(\?.*)?$/i.test(nft.token_uri || '')) {
+            const loader = new THREE.GLTFLoader();
+            loader.load(nft.token_uri, function (gltf) {
+                scene.add(gltf.scene);
+                animate();
+            }, undefined, function (error) {
+                console.warn('Could not load remote 3D model, rendering holographic fallback:', error);
+                renderHolographicFallback();
+            });
+        } else {
+            renderHolographicFallback();
+        }
     } catch (error) {
         console.error('Error retrieving NFT details:', error);
     }
+}
+
+function renderHolographicFallback() {
+    const geometry = new THREE.TorusKnotGeometry(1, 0.3, 100, 16);
+    const material = new THREE.MeshBasicMaterial({ color: 0x00d4ff, wireframe: true });
+    const mesh = new THREE.Mesh(geometry, material);
+    scene.add(mesh);
+    function spin() {
+        requestAnimationFrame(spin);
+        mesh.rotation.x += 0.01;
+        mesh.rotation.y += 0.015;
+        renderer.render(scene, camera);
+    }
+    spin();
 }
 
 // Mint NFT
@@ -90,7 +108,8 @@ document.getElementById('mintForm').addEventListener('submit', async function(ev
         document.getElementById('mintResult').innerText = response.data.message;
         fetchNFTs(); // Refresh the NFT list after minting
     } catch (error) {
-        document.getElementById('mintResult').innerText = error.response.data.error;
+        const errMsg = (error.response && error.response.data && error.response.data.error) || error.message || 'Failed to mint NFT';
+        document.getElementById('mintResult').innerText = errMsg;
     }
 });
 
