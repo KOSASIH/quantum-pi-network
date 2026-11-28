@@ -1,3 +1,13 @@
+> **DISCLAIMER - IMPORTANT**
+> **Quantum Pi Network is an independent, community-driven, open-source research & development project by KOSASIH.**
+> It is **NOT** an official product of Pi Network, Pi Core Team, or SocialChain Inc.
+> 
+> **Pi Coin $314,159** shown in this project is a **simulated Global Consensus Value (GCV) for ecosystem demonstration** inside this application. It is NOT the official market price, NOT a price promise, and NOT financial advice.
+> 
+> All Pi Coins, NFTs, Wallets, and Transactions in this project run on a simulated environment (Express + In-Memory DB) for research, education, and ecosystem prototyping purposes, unless explicitly connected to a live blockchain.
+> 
+> Always verify official Pi Network announcements only at minepi.com.
+
 [![CircleCI](https://dl.circleci.com/status-badge/img/gh/KOSASIH/quantum-pi-network/tree/main.svg?style=svg)](https://dl.circleci.com/status-badge/redirect/gh/KOSASIH/quantum-pi-network/tree/main)
 
 [![ISO 20022](https://img.shields.io/badge/ISO%2020022-Compliant-0072B8?style=for-the-badge&logo=iso&logoColor=white)](https://www.iso20022.org/)
