@@ -7,10 +7,16 @@
     "start": "node src/main/index.js",
     "test": "jest",
     "deploy": "node scripts/deploy.js",
-    "lint": "eslint src/main",
+    "lint": "eslint src/main src/governance",
     "format": "prettier --write '**/*.{js,json,md}'",
     "build": "node -e \"console.log('Build check passed')\"",
     "dev": "node src/main/index.js"
+  },
+  "jest": {
+    "testMatch": [
+      "**/tests/api/**/*.test.js"
+    ],
+    "testEnvironment": "node"
   },
   "dependencies": {
     "express": "^4.17.1",
