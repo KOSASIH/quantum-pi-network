@@ -50,7 +50,7 @@ function requestApi(method, path, body = null, headers = {}) {
     });
 }
 
-describe('Quantum Pi Network - Complete 7-Module API Suite', () => {
+describe('Quantum Pi Network v2.0 - Parent Command Center & 7-Module API Suite', () => {
     beforeAll((done) => {
         server = http.createServer(app);
         server.listen(0, '127.0.0.1', () => {
@@ -68,7 +68,7 @@ describe('Quantum Pi Network - Complete 7-Module API Suite', () => {
         }
     });
 
-    it('returns platform health and Quantum Pi identity', async () => {
+    it('returns platform health and Quantum Pi v2.0 identity', async () => {
         const res = await requestApi('GET', '/api/health');
         expect(res.statusCode).toBe(200);
         expect(res.body.status).toBe('ok');
@@ -77,11 +77,17 @@ describe('Quantum Pi Network - Complete 7-Module API Suite', () => {
         expect(res.body.connections.database.mode).toBe('in-memory');
     });
 
-    it('Module 1: Mainnet Core status, block production, and mempool tx', async () => {
+    it('Module 1 & Parent Command Center: live telemetry, 21,846 validators, 12,450 TPS, Kyber-1024 shield, and block production', async () => {
         const statusRes = await requestApi('GET', '/api/network/status');
         expect(statusRes.statusCode).toBe(200);
         expect(statusRes.body.networkStatus).toBe('LIVE');
-        expect(statusRes.body.validatorsCount).toBeGreaterThanOrEqual(7);
+        expect(statusRes.body.validatorsOnline).toBe(21846);
+        expect(statusRes.body.tps).toBe(12450);
+        expect(statusRes.body.piCoinValueUsd).toBe(314159);
+        expect(statusRes.body.totalPiMinted).toBeGreaterThanOrEqual(1350000);
+        expect(statusRes.body.totalNfts).toBeGreaterThanOrEqual(1247);
+        expect(statusRes.body.totalProposals).toBeGreaterThanOrEqual(48);
+        expect(statusRes.body.quantumShield).toBe('ACTIVE - Kyber-1024 + Dilithium-5');
 
         const initialHeight = statusRes.body.blockHeight;
 
@@ -114,6 +120,7 @@ describe('Quantum Pi Network - Complete 7-Module API Suite', () => {
         expect(mintRes.statusCode).toBe(201);
         expect(mintRes.body.wallet.balance).toBe(2);
         expect(mintRes.body.wallet.valueUsd).toBe(2 * 314159);
+        expect(mintRes.body.totalPiMinted).toBe(1350002);
 
         const balRes = await requestApi('GET', `/api/wallet/${walletAddress}/balance`);
         expect(balRes.statusCode).toBe(200);
@@ -165,6 +172,7 @@ describe('Quantum Pi Network - Complete 7-Module API Suite', () => {
         expect(listRes.statusCode).toBe(200);
         expect(listRes.body.length).toBeGreaterThanOrEqual(2);
         expect(listRes.body[0].owner).toBe('pi1qquantum0001');
+        expect(listRes.body[0].token_uri).toBe('https://quantum-pi.network/nft/1');
 
         const mintRes = await requestApi('POST', '/api/nft/mint', {
             user_id: 'pi1qquantum0001',
@@ -183,10 +191,13 @@ describe('Quantum Pi Network - Complete 7-Module API Suite', () => {
         expect(portalApiRes.body.portalUrl).toBe('/portal');
     });
 
-    it('Module 4: Governance & DAO proposals and voting', async () => {
+    it('Module 4: Governance & DAO default proposals and voting', async () => {
         const listRes = await requestApi('GET', '/api/governance/proposals');
         expect(listRes.statusCode).toBe(200);
-        expect(listRes.body.length).toBeGreaterThanOrEqual(3);
+        expect(listRes.body.length).toBeGreaterThanOrEqual(4);
+        const titles = listRes.body.map((p) => p.title);
+        expect(titles).toContain('Naikin TPS ke 20,000?');
+        expect(titles).toContain('Tambah Bridge ke Solana?');
 
         const propRes = await requestApi('POST', '/api/governance/proposal', {
             title: 'Upgrade PoQS Shard Throughput',
@@ -205,21 +216,25 @@ describe('Quantum Pi Network - Complete 7-Module API Suite', () => {
         expect(voteRes.body.votes.yes).toBe(2);
     });
 
-    it('Module 5: Quantum Cryptography, Threat Scan & JWT Auth', async () => {
+    it('Module 5: Quantum Security, Kyber-1024 + Dilithium-5, Threat Scan & JWT Auth', async () => {
         const statusRes = await requestApi('GET', '/api/quantum/status');
         expect(statusRes.statusCode).toBe(200);
+        expect(statusRes.body.quantumShield).toBe('ACTIVE - Kyber-1024 + Dilithium-5');
+        expect(statusRes.body.threatsBlocked).toBeGreaterThanOrEqual(1247);
 
         const keypairRes = await requestApi('POST', '/api/quantum/keypair', {
             label: 'Jest Quantum Node',
         });
         expect(keypairRes.statusCode).toBe(200);
         expect(keypairRes.body.address.startsWith('pi1q')).toBe(true);
+        expect(keypairRes.body.shield).toBe('ACTIVE - Kyber-1024 + Dilithium-5');
 
         const encRes = await requestApi('POST', '/api/quantum/encrypt', {
             message: 'Pi Coin GCV = $314,159',
         });
         expect(encRes.statusCode).toBe(200);
         expect(encRes.body.ciphertext).toBeTruthy();
+        expect(encRes.body.hash.startsWith('0x')).toBe(true);
 
         const decRes = await requestApi('POST', '/api/quantum/decrypt', encRes.body);
         expect(decRes.statusCode).toBe(200);
@@ -228,6 +243,7 @@ describe('Quantum Pi Network - Complete 7-Module API Suite', () => {
         const scanRes = await requestApi('POST', '/api/quantum/threat-scan', {});
         expect(scanRes.statusCode).toBe(200);
         expect(scanRes.body.anomaliesDetected).toBe(0);
+        expect(scanRes.body.threatsBlocked).toBeGreaterThanOrEqual(1248);
 
         const authRes = await requestApi('POST', '/api/auth/token', {
             address: 'pi1qquantum0001',
@@ -242,31 +258,40 @@ describe('Quantum Pi Network - Complete 7-Module API Suite', () => {
         expect(verifyRes.body.valid).toBe(true);
     });
 
-    it('Module 6 & 7: Cross-Chain Bridge, Developer Portal, and Static Routes', async () => {
+    it('Module 6 & 7: Cross-Chain Bridge (Quantum Pi/Ethereum/Solana/BNB), Developer Portal, and Static Routes', async () => {
+        const bridgeStatusRes = await requestApi('GET', '/api/bridge/status');
+        expect(bridgeStatusRes.statusCode).toBe(200);
+        expect(bridgeStatusRes.body.supportedChains).toEqual(
+            expect.arrayContaining(['Quantum Pi', 'Ethereum', 'Solana', 'BNB'])
+        );
+
         const bridgeRes = await requestApi('POST', '/api/bridge/transfer', {
-            fromChain: 'Quantum Pi Mainnet',
-            toChain: 'Ethereum',
+            fromChain: 'Quantum Pi',
+            toChain: 'Solana',
             asset: 'Pi Coin',
             amount: 2,
-            recipient: '0x742d35Cc6634C0532925a3b844Bc454e4438f44e',
+            recipient: 'So1anaQuantumPiVault111111111111111111111',
         });
         expect(bridgeRes.statusCode).toBe(201);
+        expect(bridgeRes.body.transfer.status).toBe('SUCCESS');
         expect(bridgeRes.body.transfer.valueUsd).toBe(2 * 314159);
 
         const ecoRes = await requestApi('GET', '/api/ecosystem/overview');
         expect(ecoRes.statusCode).toBe(200);
-        expect(ecoRes.body.apiEndpoints.length).toBeGreaterThan(10);
+        expect(ecoRes.body.apiEndpoints.length).toBeGreaterThan(15);
+        expect(ecoRes.body.sdkSnippets.length).toBeGreaterThanOrEqual(3);
+        expect(ecoRes.body.educationalResources.length).toBeGreaterThanOrEqual(4);
 
         const fbRes = await requestApi('POST', '/api/ecosystem/feedback', {
             author: 'Tester',
             topic: 'Portal',
-            message: 'All 7 modules operational.',
+            message: 'All 7 modules and Parent Command Center v2.0 operational.',
         });
         expect(fbRes.statusCode).toBe(201);
 
         const homeRes = await requestApi('GET', '/');
         expect(homeRes.statusCode).toBe(200);
-        expect(homeRes.text).toContain('Quantum Pi Network');
+        expect(homeRes.text).toContain('QUANTUM PI NETWORK v2.0 - PARENT COMMAND CENTER');
 
         const portalPageRes = await requestApi('GET', '/portal/');
         expect(portalPageRes.statusCode).toBe(200);

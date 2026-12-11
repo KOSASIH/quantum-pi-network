@@ -1,6 +1,26 @@
-// Quantum Pi Network — Unified 7-Module Client & Three.js Holographic Engine
+// Quantum Pi Network v2.0 — Parent Command Center & 7-Module Holographic Client
 
 const PI_VALUE_USD = 314159;
+
+const appState = {
+    activeModule: 'dashboard',
+    autoBlocksEnabled: true,
+    blockTimerId: null,
+    selectedWalletAddress: 'pi1qquantum0001',
+    connectedSessionAddress: null,
+    telemetry: {
+        blockHeight: 1048576,
+        validatorsOnline: 21846,
+        tps: 12450,
+        networkStatus: 'LIVE',
+        totalPiMinted: 1350000,
+        totalNfts: 1247,
+        totalProposals: 48,
+        quantumShield: 'ACTIVE - Kyber-1024 + Dilithium-5',
+        threatsBlocked: 1247,
+        mempoolCount: 0,
+    },
+};
 
 function formatUsd(val) {
     return '$' + Number(val || 0).toLocaleString('en-US', { maximumFractionDigits: 2 });
@@ -16,6 +36,10 @@ function shortHash(str) {
     return s.length > 18 ? `${s.slice(0, 10)}...${s.slice(-6)}` : s;
 }
 
+function extractApiError(err, fallback = 'Request failed. Please try again.') {
+    return (err && err.response && err.response.data && err.response.data.error) || (err && err.message) || fallback;
+}
+
 function setFeedback(el, text, isError = false) {
     if (!el) return;
     el.textContent = text || '';
@@ -26,6 +50,37 @@ function clearElement(el) {
     while (el && el.firstChild) {
         el.removeChild(el.firstChild);
     }
+}
+
+function renderCommandMetrics(partial) {
+    Object.assign(appState.telemetry, partial || {});
+    const t = appState.telemetry;
+
+    const elBlock = document.getElementById('kpiBlockHeight');
+    const elVal = document.getElementById('kpiValidators');
+    const elTps = document.getElementById('kpiTps');
+    const elMempool = document.getElementById('kpiMempool');
+    const elStatus = document.getElementById('kpiStatus');
+    const elMinted = document.getElementById('kpiTotalPiMinted');
+    const elNfts = document.getElementById('kpiTotalNfts');
+    const elProps = document.getElementById('kpiTotalProposals');
+    const elShield = document.getElementById('kpiQuantumShield');
+    const elShieldBanner = document.getElementById('kpiShieldBanner');
+    const elGovBadge = document.getElementById('govTotalProposalsBadge');
+    const elThreats = document.getElementById('secThreatsBlocked');
+
+    if (elBlock) elBlock.textContent = formatNumber(t.blockHeight);
+    if (elVal) elVal.textContent = `${formatNumber(t.validatorsOnline)} Online`;
+    if (elTps) elTps.textContent = formatNumber(t.tps);
+    if (elMempool) elMempool.textContent = formatNumber(t.mempoolCount);
+    if (elStatus) elStatus.textContent = `${t.networkStatus || 'LIVE'} 🟢`;
+    if (elMinted) elMinted.textContent = `${formatNumber(t.totalPiMinted)} Pi`;
+    if (elNfts) elNfts.textContent = formatNumber(t.totalNfts);
+    if (elProps) elProps.textContent = formatNumber(t.totalProposals);
+    if (elGovBadge) elGovBadge.textContent = formatNumber(t.totalProposals);
+    if (elShield) elShield.textContent = t.quantumShield;
+    if (elShieldBanner) elShieldBanner.textContent = t.quantumShield;
+    if (elThreats) elThreats.textContent = formatNumber(t.threatsBlocked);
 }
 
 function buildTable(headers, rows) {
@@ -233,6 +288,7 @@ function switchModule(moduleName) {
         if (active) matched = true;
     });
     if (!matched) return;
+    appState.activeModule = moduleName;
 
     navLinks.forEach((link) => {
         if (link.classList.contains('nav-link')) {
@@ -272,7 +328,6 @@ if (mobileNavToggle && primaryNav) {
 
 // === WALLET CONNECT BUTTON (HEADER) ===
 const connectWalletBtn = document.getElementById('connectWalletBtn');
-let connectedSessionAddress = null;
 
 if (connectWalletBtn) {
     connectWalletBtn.addEventListener('click', async () => {
@@ -285,8 +340,8 @@ if (connectWalletBtn) {
                 if (accounts && accounts[0]) addr = accounts[0];
             }
             const res = await axios.post('/api/auth/token', { address: addr, role: 'pioneer' });
-            connectedSessionAddress = res.data.address;
-            connectWalletBtn.textContent = `${shortHash(connectedSessionAddress)}`;
+            appState.connectedSessionAddress = res.data.address;
+            connectWalletBtn.textContent = `${shortHash(appState.connectedSessionAddress)}`;
         } catch {
             connectWalletBtn.textContent = 'pi1qquantum0001';
         } finally {
@@ -295,8 +350,9 @@ if (connectWalletBtn) {
     });
 }
 
-// === MODULE 1: MAINNET DASHBOARD ===
+// === PARENT COMMAND CENTER & MODULE 1: MAINNET CORE ===
 async function loadNetworkData() {
+    const dashStatusEl = document.getElementById('dashboardActionStatus');
     try {
         const [statusRes, blocksRes, healthRes] = await Promise.all([
             axios.get('/api/network/status'),
@@ -307,89 +363,136 @@ async function loadNetworkData() {
         const b = blocksRes.data;
         const h = healthRes.data;
 
-        document.getElementById('kpiBlockHeight').textContent = formatNumber(s.blockHeight);
-        document.getElementById('kpiValidators').textContent = formatNumber(s.validatorsCount);
-        document.getElementById('kpiTps').textContent = formatNumber(s.tps);
-        document.getElementById('kpiMempool').textContent = formatNumber(s.mempoolCount);
-        document.getElementById('kpiStatus').textContent = s.networkStatus;
-        document.getElementById('kpiDbMode').textContent =
-            (h.connections && h.connections.database && h.connections.database.engine) || 'In-Memory Fallback';
+        renderCommandMetrics({
+            blockHeight: s.blockHeight,
+            validatorsOnline: s.validatorsOnline || s.validatorsCount || 21846,
+            tps: s.tps || 12450,
+            networkStatus: s.networkStatus || 'LIVE',
+            totalPiMinted: s.totalPiMinted || 1350000,
+            totalNfts: s.totalNfts || 1247,
+            totalProposals: s.totalProposals || 48,
+            quantumShield: s.quantumShield || 'ACTIVE - Kyber-1024 + Dilithium-5',
+            threatsBlocked: s.threatsBlocked || 1247,
+            mempoolCount: s.mempoolCount || 0,
+        });
+
+        const elDbMode = document.getElementById('kpiDbMode');
+        if (elDbMode) {
+            elDbMode.textContent =
+                (h.connections && h.connections.database && h.connections.database.engine) || 'In-Memory Fallback Ready';
+        }
 
         const blocksMount = document.getElementById('blocksList');
-        clearElement(blocksMount);
-        blocksMount.appendChild(
-            buildTable(
-                [
-                    { label: 'Height', numeric: true, mono: true },
-                    { label: 'Block Hash', mono: true },
-                    { label: 'Validator' },
-                    { label: 'Txs', numeric: true, mono: true },
-                ],
-                (b.blocks || []).slice(0, 6).map((blk) => [
-                    formatNumber(blk.height),
-                    shortHash(blk.hash),
-                    blk.validator,
-                    blk.txCount,
-                ])
-            )
-        );
+        if (blocksMount) {
+            clearElement(blocksMount);
+            blocksMount.appendChild(
+                buildTable(
+                    [
+                        { label: 'Height', numeric: true, mono: true },
+                        { label: 'Block Hash', mono: true },
+                        { label: 'Validator' },
+                        { label: 'Txs', numeric: true, mono: true },
+                    ],
+                    (b.blocks || []).slice(0, 6).map((blk) => [
+                        formatNumber(blk.height),
+                        shortHash(blk.hash),
+                        blk.validator,
+                        blk.txCount,
+                    ])
+                )
+            );
+        }
 
         const validatorsMount = document.getElementById('validatorsList');
-        clearElement(validatorsMount);
-        validatorsMount.appendChild(
-            buildTable(
-                [
-                    { label: 'ID', mono: true },
-                    { label: 'Validator Node' },
-                    { label: 'Stake (Pi)', numeric: true, mono: true },
-                    { label: 'QKD State' },
-                ],
-                (s.validators || []).map((v) => [v.id, v.name, formatNumber(v.stakePi), v.qkdStatus])
-            )
-        );
+        if (validatorsMount) {
+            clearElement(validatorsMount);
+            validatorsMount.appendChild(
+                buildTable(
+                    [
+                        { label: 'ID', mono: true },
+                        { label: 'Validator Node' },
+                        { label: 'Stake (Pi)', numeric: true, mono: true },
+                        { label: 'QKD State' },
+                    ],
+                    (s.validators || []).map((v) => [v.id, v.name, formatNumber(v.stakePi), v.qkdStatus])
+                )
+            );
+        }
 
         const mempoolMount = document.getElementById('mempoolList');
-        clearElement(mempoolMount);
-        mempoolMount.appendChild(
-            buildTable(
-                [
-                    { label: 'From', mono: true },
-                    { label: 'To', mono: true },
-                    { label: 'Amount (Pi)', numeric: true, mono: true },
-                    { label: 'Status' },
-                ],
-                (b.mempool || []).map((tx) => [
-                    shortHash(tx.from),
-                    shortHash(tx.to),
-                    tx.amount,
-                    tx.status,
-                ])
-            )
-        );
+        if (mempoolMount) {
+            clearElement(mempoolMount);
+            mempoolMount.appendChild(
+                buildTable(
+                    [
+                        { label: 'From', mono: true },
+                        { label: 'To', mono: true },
+                        { label: 'Amount (Pi)', numeric: true, mono: true },
+                        { label: 'Status' },
+                    ],
+                    (b.mempool || []).map((tx) => [
+                        shortHash(tx.from),
+                        shortHash(tx.to),
+                        tx.amount,
+                        tx.status,
+                    ])
+                )
+            );
+        }
     } catch (err) {
-        console.error('Failed to load network status:', err);
+        setFeedback(dashStatusEl, extractApiError(err, 'Unable to load Mainnet telemetry.'), true);
     }
+}
+
+function startAutoBlockTicker() {
+    if (appState.blockTimerId) clearInterval(appState.blockTimerId);
+    appState.blockTimerId = window.setInterval(async () => {
+        if (!appState.autoBlocksEnabled) return;
+        try {
+            await axios.post('/api/network/blocks/produce');
+            await loadNetworkData();
+        } catch {
+            // Keep UI alive even if a background poll misses a cycle
+        }
+    }, 3000);
 }
 
 document.getElementById('produceBlockBtn').addEventListener('click', async (e) => {
     const btn = e.currentTarget;
+    const statusEl = document.getElementById('dashboardActionStatus');
     btn.disabled = true;
     btn.textContent = 'Producing Block...';
     try {
-        await axios.post('/api/network/blocks/produce');
+        const res = await axios.post('/api/network/blocks/produce');
+        setFeedback(statusEl, `Produced PoQS Block #${formatNumber(res.data.block.height)}`);
         await loadNetworkData();
+    } catch (err) {
+        setFeedback(statusEl, extractApiError(err), true);
     } finally {
         btn.disabled = false;
         btn.textContent = 'Produce Block (PoQS)';
     }
 });
 
+document.getElementById('toggleAutoBlockBtn').addEventListener('click', (e) => {
+    appState.autoBlocksEnabled = !appState.autoBlocksEnabled;
+    e.currentTarget.textContent = appState.autoBlocksEnabled ? 'Pause 3s Auto-Blocks' : 'Resume 3s Auto-Blocks';
+    const cadenceEl = document.getElementById('kpiBlockCadence');
+    if (cadenceEl) {
+        cadenceEl.textContent = appState.autoBlocksEnabled ? 'Auto +1 every 3s · PoQS' : 'Auto-Block Paused · Manual Mode';
+    }
+});
+
 document.getElementById('refreshNetworkBtn').addEventListener('click', async (e) => {
     const btn = e.currentTarget;
+    const statusEl = document.getElementById('dashboardActionStatus');
     btn.disabled = true;
     btn.textContent = 'Refreshing...';
     try {
         await loadNetworkData();
+        setFeedback(statusEl, 'Parent Command Center telemetry synced.');
+    } catch (err) {
+        setFeedback(statusEl, extractApiError(err), true);
     } finally {
         btn.disabled = false;
         btn.textContent = 'Refresh Telemetry';
@@ -412,7 +515,7 @@ document.getElementById('networkTxForm').addEventListener('submit', async (e) =>
         setFeedback(statusEl, `${res.data.message} Hash: ${shortHash(res.data.transaction.hash)}`);
         await loadNetworkData();
     } catch (err) {
-        setFeedback(statusEl, (err.response && err.response.data && err.response.data.error) || err.message, true);
+        setFeedback(statusEl, extractApiError(err), true);
     } finally {
         btn.disabled = false;
         btn.textContent = 'Submit to Mempool';
@@ -420,8 +523,6 @@ document.getElementById('networkTxForm').addEventListener('submit', async (e) =>
 });
 
 // === MODULE 2: PI COIN WALLET ===
-let selectedWalletAddress = 'pi1qquantum0001';
-
 async function loadWalletList() {
     const res = await axios.get('/api/wallets');
     const select = document.getElementById('managedWalletsSelect');
@@ -429,20 +530,20 @@ async function loadWalletList() {
     res.data.forEach((w) => {
         const opt = document.createElement('option');
         opt.value = w.address;
-        opt.textContent = `${w.label} (${w.address}) — ${w.balance} Pi`;
-        if (w.address === selectedWalletAddress) opt.selected = true;
+        opt.textContent = `${w.label} (${w.address}) — ${w.balance} Pi ($${formatNumber(w.balance * PI_VALUE_USD)})`;
+        if (w.address === appState.selectedWalletAddress) opt.selected = true;
         select.appendChild(opt);
     });
 }
 
 async function inspectWallet(address) {
-    selectedWalletAddress = address;
+    appState.selectedWalletAddress = address;
     document.getElementById('walletLookupInput').value = address;
     const res = await axios.get(`/api/wallet/${encodeURIComponent(address)}/balance`);
     const data = res.data;
 
     document.getElementById('activeWalletAddress').textContent = data.address;
-    document.getElementById('activeWalletMeta').textContent = `${data.label} · Policy: ${data.type === 'multisig' ? `${data.threshold}-of-${data.signers.length} Multi-Sig` : 'Single-Sig'}`;
+    document.getElementById('activeWalletMeta').textContent = `${data.label} · Policy: ${data.type === 'multisig' ? `${data.threshold}-of-${data.signers.length} Multi-Sig` : 'Single-Sig'} · 1 Pi = $314,159`;
     document.getElementById('activeWalletBalance').textContent = `${data.balance} Pi Coin`;
     document.getElementById('activeWalletUsd').textContent = `${formatUsd(data.valueUsd)} USD`;
 
@@ -471,11 +572,12 @@ async function inspectWallet(address) {
 }
 
 async function loadWalletModule() {
+    const statusEl = document.getElementById('walletActionStatus');
     try {
         await loadWalletList();
-        await inspectWallet(selectedWalletAddress);
+        await inspectWallet(appState.selectedWalletAddress);
     } catch (err) {
-        console.error('Wallet load error:', err);
+        setFeedback(statusEl, extractApiError(err, 'Failed to load wallet data.'), true);
     }
 }
 
@@ -483,15 +585,34 @@ document.getElementById('managedWalletsSelect').addEventListener('change', (e) =
     inspectWallet(e.target.value);
 });
 
+document.getElementById('copyReceiveAddressBtn').addEventListener('click', async () => {
+    const statusEl = document.getElementById('walletActionStatus');
+    const addr = appState.selectedWalletAddress;
+    try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+            await navigator.clipboard.writeText(addr);
+        }
+        setFeedback(statusEl, `Copied receive address: ${addr}`);
+    } catch {
+        setFeedback(statusEl, `Active receive address ready: ${addr}`);
+    }
+});
+
 document.getElementById('walletLookupForm').addEventListener('submit', async (e) => {
     e.preventDefault();
+    const btn = document.getElementById('checkBalanceBtn');
     const addr = document.getElementById('walletLookupInput').value.trim();
     const statusEl = document.getElementById('walletActionStatus');
+    btn.disabled = true;
+    btn.textContent = 'Checking...';
     try {
         await inspectWallet(addr);
-        setFeedback(statusEl, `Loaded balance for ${addr}.`);
+        setFeedback(statusEl, `Loaded balance for ${addr} (1 Pi = $314,159).`);
     } catch (err) {
-        setFeedback(statusEl, (err.response && err.response.data && err.response.data.error) || err.message, true);
+        setFeedback(statusEl, extractApiError(err), true);
+    } finally {
+        btn.disabled = false;
+        btn.textContent = 'Check Balance';
     }
 });
 
@@ -506,12 +627,12 @@ document.getElementById('createWalletForm').addEventListener('submit', async (e)
             label: document.getElementById('newWalletLabel').value,
             type: document.getElementById('newWalletType').value,
         });
-        selectedWalletAddress = res.data.address;
+        appState.selectedWalletAddress = res.data.address;
         document.getElementById('newWalletLabel').value = '';
         await loadWalletModule();
         setFeedback(statusEl, `Created wallet ${res.data.address}.`);
     } catch (err) {
-        setFeedback(statusEl, (err.response && err.response.data && err.response.data.error) || err.message, true);
+        setFeedback(statusEl, extractApiError(err), true);
     } finally {
         btn.disabled = false;
         btn.textContent = 'Create Wallet';
@@ -520,17 +641,23 @@ document.getElementById('createWalletForm').addEventListener('submit', async (e)
 
 document.getElementById('importWalletForm').addEventListener('submit', async (e) => {
     e.preventDefault();
+    const btn = document.getElementById('importWalletBtn');
     const statusEl = document.getElementById('walletActionStatus');
     const raw = document.getElementById('importSeedInput').value.trim();
+    btn.disabled = true;
+    btn.textContent = 'Importing...';
     try {
         const payload = raw.startsWith('pi1q') ? { address: raw } : { seedPhrase: raw };
         const res = await axios.post('/api/wallet/import', payload);
-        selectedWalletAddress = res.data.address;
+        appState.selectedWalletAddress = res.data.address;
         document.getElementById('importSeedInput').value = '';
         await loadWalletModule();
         setFeedback(statusEl, `Imported wallet ${res.data.address}.`);
     } catch (err) {
-        setFeedback(statusEl, (err.response && err.response.data && err.response.data.error) || err.message, true);
+        setFeedback(statusEl, extractApiError(err), true);
+    } finally {
+        btn.disabled = false;
+        btn.textContent = 'Import Wallet';
     }
 });
 
@@ -546,9 +673,13 @@ document.getElementById('mintCoinForm').addEventListener('submit', async (e) => 
             amount: Number(document.getElementById('mintCoinAmount').value),
         });
         setFeedback(statusEl, res.data.message);
+        if (res.data.totalPiMinted) {
+            renderCommandMetrics({ totalPiMinted: res.data.totalPiMinted });
+        }
         await loadWalletModule();
+        await loadNetworkData();
     } catch (err) {
-        setFeedback(statusEl, (err.response && err.response.data && err.response.data.error) || err.message, true);
+        setFeedback(statusEl, extractApiError(err), true);
     } finally {
         btn.disabled = false;
         btn.textContent = 'Mint Pi Coin';
@@ -588,7 +719,7 @@ document.getElementById('transferCoinForm').addEventListener('submit', async (e)
                     setFeedback(statusEl, appRes.data.message);
                     await loadWalletModule();
                 } catch (err) {
-                    setFeedback(statusEl, err.message, true);
+                    setFeedback(statusEl, extractApiError(err), true);
                 }
             });
             multisigBox.appendChild(span);
@@ -599,7 +730,7 @@ document.getElementById('transferCoinForm').addEventListener('submit', async (e)
             await loadWalletModule();
         }
     } catch (err) {
-        setFeedback(statusEl, (err.response && err.response.data && err.response.data.error) || err.message, true);
+        setFeedback(statusEl, extractApiError(err), true);
     } finally {
         btn.disabled = false;
         btn.textContent = 'Send Pi Coin';
@@ -645,7 +776,8 @@ async function fetchNFTs() {
             nftList.appendChild(item);
         });
     } catch (error) {
-        console.error('Error fetching NFTs:', error);
+        const resultEl = document.getElementById('mintResult');
+        setFeedback(resultEl, extractApiError(error, 'Error loading NFT marketplace.'), true);
     }
 }
 
@@ -669,9 +801,9 @@ document.getElementById('mintForm').addEventListener('submit', async (event) => 
         document.getElementById('tokenURI').value = '';
         document.getElementById('nftName').value = '';
         await fetchNFTs();
+        await loadNetworkData();
     } catch (error) {
-        const errMsg = (error.response && error.response.data && error.response.data.error) || error.message || 'Failed to mint NFT';
-        setFeedback(resultEl, errMsg, true);
+        setFeedback(resultEl, extractApiError(error, 'Failed to mint NFT'), true);
     } finally {
         btn.disabled = false;
         btn.textContent = 'Mint NFT';
@@ -856,7 +988,8 @@ async function viewNFT(nftId) {
         }
         animateViewer(performance.now());
     } catch (error) {
-        console.error('Error retrieving NFT details:', error);
+        const resultEl = document.getElementById('mintResult');
+        setFeedback(resultEl, extractApiError(error, 'Error retrieving NFT details.'), true);
     }
 }
 
@@ -891,6 +1024,7 @@ document.getElementById('resetViewerBtn').addEventListener('click', () => {
 
 // === MODULE 4: GOVERNANCE & DAO ===
 async function loadProposals() {
+    const statusEl = document.getElementById('proposalStatus');
     try {
         const res = await axios.get('/api/governance/proposals');
         const mount = document.getElementById('proposalsList');
@@ -926,7 +1060,7 @@ async function loadProposals() {
 
             const counts = document.createElement('span');
             counts.className = 'mono proposal-meta';
-            counts.textContent = `Yes: ${prop.votes.yes} (${yesPct}%) · No: ${prop.votes.no}`;
+            counts.textContent = `YES: ${formatNumber(prop.votes.yes)} (${yesPct}%) · NO: ${formatNumber(prop.votes.no)}`;
 
             const btnGroup = document.createElement('div');
             btnGroup.className = 'inline-actions';
@@ -934,14 +1068,14 @@ async function loadProposals() {
             const yesBtn = document.createElement('button');
             yesBtn.type = 'button';
             yesBtn.className = 'btn-primary btn-sm';
-            yesBtn.textContent = 'Vote Yes';
-            yesBtn.addEventListener('click', () => castVote(prop.id, 'yes'));
+            yesBtn.textContent = 'Vote YES';
+            yesBtn.addEventListener('click', () => castVote(prop.id, 'yes', yesBtn));
 
             const noBtn = document.createElement('button');
             noBtn.type = 'button';
             noBtn.className = 'btn-secondary btn-sm';
-            noBtn.textContent = 'Vote No';
-            noBtn.addEventListener('click', () => castVote(prop.id, 'no'));
+            noBtn.textContent = 'Vote NO';
+            noBtn.addEventListener('click', () => castVote(prop.id, 'no', noBtn));
 
             btnGroup.appendChild(yesBtn);
             btnGroup.appendChild(noBtn);
@@ -956,19 +1090,29 @@ async function loadProposals() {
             mount.appendChild(card);
         });
     } catch (err) {
-        console.error('Error loading proposals:', err);
+        setFeedback(statusEl, extractApiError(err, 'Failed to load proposals.'), true);
     }
 }
 
-async function castVote(proposalId, vote) {
+async function castVote(proposalId, vote, btnEl) {
     const voter = document.getElementById('voterAddressInput').value.trim() || 'pi1qquantum0001';
     const statusEl = document.getElementById('proposalStatus');
+    const origText = btnEl ? btnEl.textContent : '';
+    if (btnEl) {
+        btnEl.disabled = true;
+        btnEl.textContent = 'Voting...';
+    }
     try {
         await axios.post('/api/governance/vote', { proposalId, voter, vote });
         setFeedback(statusEl, `Recorded "${vote.toUpperCase()}" vote on ${proposalId} for ${voter}.`);
         await loadProposals();
     } catch (err) {
-        setFeedback(statusEl, (err.response && err.response.data && err.response.data.error) || err.message, true);
+        setFeedback(statusEl, extractApiError(err), true);
+    } finally {
+        if (btnEl) {
+            btnEl.disabled = false;
+            btnEl.textContent = origText;
+        }
     }
 }
 
@@ -989,8 +1133,9 @@ document.getElementById('proposalForm').addEventListener('submit', async (e) => 
         document.getElementById('propDesc').value = '';
         setFeedback(statusEl, `Created proposal ${res.data.id}: ${res.data.title}`);
         await loadProposals();
+        await loadNetworkData();
     } catch (err) {
-        setFeedback(statusEl, (err.response && err.response.data && err.response.data.error) || err.message, true);
+        setFeedback(statusEl, extractApiError(err), true);
     } finally {
         btn.disabled = false;
         btn.textContent = 'Submit Proposal';
@@ -1003,12 +1148,18 @@ async function loadQuantumStatus() {
         const res = await axios.get('/api/quantum/status');
         const data = res.data;
 
+        renderCommandMetrics({
+            quantumShield: data.quantumShield || data.quantumLayer || 'ACTIVE - Kyber-1024 + Dilithium-5',
+            threatsBlocked: data.threatsBlocked || 1247,
+        });
+
         const summary = document.getElementById('securitySummary');
         clearElement(summary);
         [
-            `Layer: ${data.quantumLayer}`,
+            `Shield: ${data.quantumShield || data.quantumLayer}`,
             `Provider: ${data.quantumApiProvider}`,
             `Multi-Sig: ${data.multisigPolicy}`,
+            `Threats Blocked: ${formatNumber(data.threatsBlocked || 1247)}`,
         ].forEach((text) => {
             const span = document.createElement('span');
             span.textContent = text;
@@ -1045,6 +1196,8 @@ document.getElementById('quantumKeypairForm').addEventListener('submit', async (
         });
         out.textContent = JSON.stringify(res.data, null, 2);
         await loadQuantumStatus();
+    } catch (err) {
+        out.textContent = `Error: ${extractApiError(err)}`;
     } finally {
         btn.disabled = false;
         btn.textContent = 'Generate Quantum Wallet';
@@ -1055,12 +1208,16 @@ document.getElementById('genQkdKeyBtn').addEventListener('click', async (e) => {
     const btn = e.currentTarget;
     const out = document.getElementById('quantumKeyOutput');
     btn.disabled = true;
+    btn.textContent = 'Generating...';
     try {
         const res = await axios.post('/api/quantum/key', { length: 64 });
         out.textContent = `QKD BB84 Bitstream (${res.data.length}-bit):\n${res.data.key}`;
         await loadQuantumStatus();
+    } catch (err) {
+        out.textContent = `Error: ${extractApiError(err)}`;
     } finally {
         btn.disabled = false;
+        btn.textContent = 'Generate 64-bit QKD Key';
     }
 });
 
@@ -1068,9 +1225,10 @@ document.getElementById('issueJwtBtn').addEventListener('click', async (e) => {
     const btn = e.currentTarget;
     const out = document.getElementById('quantumKeyOutput');
     btn.disabled = true;
+    btn.textContent = 'Verifying...';
     try {
         const tokRes = await axios.post('/api/auth/token', {
-            address: connectedSessionAddress || 'pi1qquantum0001',
+            address: appState.connectedSessionAddress || 'pi1qquantum0001',
             role: 'quantum-operator',
         });
         const verifyRes = await axios.get('/api/auth/verify', {
@@ -1078,8 +1236,11 @@ document.getElementById('issueJwtBtn').addEventListener('click', async (e) => {
         });
         out.textContent = JSON.stringify({ token: tokRes.data.token, verified: verifyRes.data }, null, 2);
         await loadQuantumStatus();
+    } catch (err) {
+        out.textContent = `Error: ${extractApiError(err)}`;
     } finally {
         btn.disabled = false;
+        btn.textContent = 'Issue & Verify JWT Session';
     }
 });
 
@@ -1087,6 +1248,9 @@ document.getElementById('quantumEncryptForm').addEventListener('submit', async (
     e.preventDefault();
     const btn = document.getElementById('encryptMsgBtn');
     const statusEl = document.getElementById('quantumCryptoResult');
+    const hashBox = document.getElementById('quantumHashBox');
+    const hashValue = document.getElementById('quantumHashValue');
+    const decBox = document.getElementById('quantumDecryptedBox');
     btn.disabled = true;
     btn.textContent = 'Encrypting...';
     try {
@@ -1097,13 +1261,17 @@ document.getElementById('quantumEncryptForm').addEventListener('submit', async (
         document.getElementById('quantumIv').value = res.data.iv;
         document.getElementById('quantumAuthTag').value = res.data.authTag;
         document.getElementById('quantumKeyHex').value = res.data.keyHex;
-        setFeedback(statusEl, `Encrypted (${res.data.algorithm}). Lattice Commitment: ${res.data.latticeCommitment}`);
+
+        hashValue.textContent = res.data.hash || res.data.latticeCommitment;
+        hashBox.classList.remove('hidden');
+        decBox.classList.add('hidden');
+        setFeedback(statusEl, `Encrypted with ${res.data.algorithm}.`);
         await loadQuantumStatus();
     } catch (err) {
-        setFeedback(statusEl, (err.response && err.response.data && err.response.data.error) || err.message, true);
+        setFeedback(statusEl, extractApiError(err), true);
     } finally {
         btn.disabled = false;
-        btn.textContent = 'Encrypt with QKD-AES-256-GCM';
+        btn.textContent = 'Encrypt Message';
     }
 });
 
@@ -1111,6 +1279,8 @@ document.getElementById('quantumDecryptForm').addEventListener('submit', async (
     e.preventDefault();
     const btn = document.getElementById('decryptMsgBtn');
     const statusEl = document.getElementById('quantumCryptoResult');
+    const decBox = document.getElementById('quantumDecryptedBox');
+    const decVal = document.getElementById('quantumDecryptedValue');
     btn.disabled = true;
     btn.textContent = 'Decrypting...';
     try {
@@ -1120,13 +1290,16 @@ document.getElementById('quantumDecryptForm').addEventListener('submit', async (
             authTag: document.getElementById('quantumAuthTag').value,
             keyHex: document.getElementById('quantumKeyHex').value,
         });
-        setFeedback(statusEl, `Verified Decryption: "${res.data.plaintext}"`);
+        decVal.textContent = res.data.plaintext;
+        decBox.classList.remove('hidden');
+        setFeedback(statusEl, `Verified original payload restored (${res.data.algorithm}).`);
         await loadQuantumStatus();
     } catch (err) {
-        setFeedback(statusEl, (err.response && err.response.data && err.response.data.error) || err.message, true);
+        decBox.classList.add('hidden');
+        setFeedback(statusEl, extractApiError(err), true);
     } finally {
         btn.disabled = false;
-        btn.textContent = 'Decrypt & Verify';
+        btn.textContent = 'Decrypt & Show Original';
     }
 });
 
@@ -1139,6 +1312,8 @@ document.getElementById('runThreatScanBtn').addEventListener('click', async (e) 
         const res = await axios.post('/api/quantum/threat-scan');
         out.textContent = JSON.stringify(res.data, null, 2);
         await loadQuantumStatus();
+    } catch (err) {
+        out.textContent = `Scan Error: ${extractApiError(err)}`;
     } finally {
         btn.disabled = false;
         btn.textContent = 'Run Threat Scan';
@@ -1147,6 +1322,7 @@ document.getElementById('runThreatScanBtn').addEventListener('click', async (e) 
 
 // === MODULE 6: INTEROPERABILITY & CROSS-CHAIN BRIDGE ===
 async function loadBridgeStatus() {
+    const statusEl = document.getElementById('bridgeStatusMsg');
     try {
         const res = await axios.get('/api/bridge/status');
         const data = res.data;
@@ -1172,18 +1348,20 @@ async function loadBridgeStatus() {
                     { label: 'ID', mono: true },
                     { label: 'Route' },
                     { label: 'Amount', numeric: true, mono: true },
+                    { label: 'USD Value ($314,159/Pi)', numeric: true, mono: true },
                     { label: 'Status' },
                 ],
                 (data.transfers || []).map((t) => [
                     t.id,
                     `${t.fromChain} -> ${t.toChain}`,
                     `${t.amount} ${t.asset}`,
+                    formatUsd(t.valueUsd),
                     t.status,
                 ])
             )
         );
     } catch (err) {
-        console.error('Bridge load error:', err);
+        setFeedback(statusEl, extractApiError(err, 'Unable to load bridge status.'), true);
     }
 }
 
@@ -1191,9 +1369,17 @@ document.getElementById('bridgeForm').addEventListener('submit', async (e) => {
     e.preventDefault();
     const btn = document.getElementById('bridgeSubmitBtn');
     const statusEl = document.getElementById('bridgeStatusMsg');
+    const stepPending = document.getElementById('bridgeStepPending');
+    const stepSuccess = document.getElementById('bridgeStepSuccess');
+
+    stepPending.classList.add('pending-active');
+    stepSuccess.classList.remove('success-active');
     btn.disabled = true;
-    btn.textContent = 'Relaying...';
+    btn.textContent = 'PENDING Relay...';
+    setFeedback(statusEl, 'Bridge Status: PENDING — Locking and verifying cross-chain proof...');
+
     try {
+        await new Promise((resolve) => setTimeout(resolve, 450));
         const res = await axios.post('/api/bridge/transfer', {
             fromChain: document.getElementById('bridgeFromChain').value,
             toChain: document.getElementById('bridgeToChain').value,
@@ -1201,18 +1387,26 @@ document.getElementById('bridgeForm').addEventListener('submit', async (e) => {
             amount: Number(document.getElementById('bridgeAmount').value),
             recipient: document.getElementById('bridgeRecipient').value,
         });
-        setFeedback(statusEl, `${res.data.message} Tx: ${shortHash(res.data.transfer.txHash)}`);
+        stepPending.classList.remove('pending-active');
+        stepSuccess.classList.add('success-active');
+        setFeedback(
+            statusEl,
+            `Bridge Status: SUCCESS — ${res.data.transfer.amount} ${res.data.transfer.asset} relayed (${res.data.transfer.fromChain} -> ${res.data.transfer.toChain}). Tx: ${shortHash(res.data.transfer.txHash)}`
+        );
         await loadBridgeStatus();
     } catch (err) {
-        setFeedback(statusEl, (err.response && err.response.data && err.response.data.error) || err.message, true);
+        stepPending.classList.remove('pending-active');
+        stepSuccess.classList.remove('success-active');
+        setFeedback(statusEl, extractApiError(err), true);
     } finally {
         btn.disabled = false;
-        btn.textContent = 'Relay Cross-Chain Asset';
+        btn.textContent = 'Transfer Cross-Chain';
     }
 });
 
 // === MODULE 7: DEVELOPER PORTAL & ECOSYSTEM ===
 async function loadEcosystemDocs() {
+    const fbStatus = document.getElementById('feedbackStatus');
     try {
         const res = await axios.get('/api/ecosystem/overview');
         const data = res.data;
@@ -1237,13 +1431,18 @@ async function loadEcosystemDocs() {
                         testBtn.className = 'btn-secondary btn-sm';
                         testBtn.textContent = 'Test GET';
                         testBtn.addEventListener('click', async () => {
+                            testBtn.disabled = true;
+                            testBtn.textContent = 'Testing...';
                             apiTestOutput.classList.remove('hidden');
                             apiTestOutput.textContent = `Fetching ${ep.path}...`;
                             try {
                                 const r = await axios.get(ep.path);
                                 apiTestOutput.textContent = `${ep.method} ${ep.path} (${r.status}):\n${JSON.stringify(r.data, null, 2).slice(0, 1200)}`;
                             } catch (err) {
-                                apiTestOutput.textContent = `Error: ${err.message}`;
+                                apiTestOutput.textContent = `Error: ${extractApiError(err)}`;
+                            } finally {
+                                testBtn.disabled = false;
+                                testBtn.textContent = 'Test GET';
                             }
                         });
                         actionCell.appendChild(testBtn);
@@ -1254,6 +1453,36 @@ async function loadEcosystemDocs() {
                 })
             )
         );
+
+        const sdkMount = document.getElementById('sdkSnippetsList');
+        clearElement(sdkMount);
+        (data.sdkSnippets || []).forEach((s) => {
+            const card = document.createElement('article');
+            card.className = 'proposal-card';
+            const title = document.createElement('h3');
+            title.textContent = s.title;
+            const code = document.createElement('pre');
+            code.className = 'code-output';
+            code.textContent = s.code;
+            card.appendChild(title);
+            card.appendChild(code);
+            sdkMount.appendChild(card);
+        });
+
+        const eduMount = document.getElementById('educationalList');
+        clearElement(eduMount);
+        (data.educationalResources || []).forEach((edu) => {
+            const card = document.createElement('article');
+            card.className = 'proposal-card';
+            const title = document.createElement('h3');
+            title.textContent = edu.title;
+            const desc = document.createElement('p');
+            desc.className = 'section-sub';
+            desc.textContent = edu.summary;
+            card.appendChild(title);
+            card.appendChild(desc);
+            eduMount.appendChild(card);
+        });
 
         const contractsMount = document.getElementById('contractsList');
         clearElement(contractsMount);
@@ -1306,7 +1535,7 @@ async function loadEcosystemDocs() {
             fbMount.appendChild(card);
         });
     } catch (err) {
-        console.error('Docs load error:', err);
+        setFeedback(fbStatus, extractApiError(err, 'Failed to load Developer Portal docs.'), true);
     }
 }
 
@@ -1326,7 +1555,7 @@ document.getElementById('feedbackForm').addEventListener('submit', async (e) => 
         setFeedback(statusEl, res.data.message);
         await loadEcosystemDocs();
     } catch (err) {
-        setFeedback(statusEl, (err.response && err.response.data && err.response.data.error) || err.message, true);
+        setFeedback(statusEl, extractApiError(err), true);
     } finally {
         btn.disabled = false;
         btn.textContent = 'Submit Feedback';
@@ -1339,6 +1568,7 @@ document.getElementById('feedbackForm').addEventListener('submit', async (e) => 
     const validModules = ['dashboard', 'wallet', 'marketplace', 'governance', 'quantum', 'bridge', 'docs'];
     const startModule = validModules.includes(initialHash) ? initialHash : 'dashboard';
     switchModule(startModule);
-    // Preload marketplace list so #nftList is always populated even before tab switch
+    loadNetworkData();
     fetchNFTs();
+    startAutoBlockTicker();
 })();

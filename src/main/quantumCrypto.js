@@ -18,7 +18,7 @@ function generateKeyPair() {
     return { publicKey, privateKey };
 }
 
-// Generate Quantum-Resistant Wallet bundle (Lattice commitment + Hash-based signature root + RSA keypair)
+// Generate Quantum-Resistant Wallet bundle (Kyber-1024 + Dilithium-5 Lattice Sim + XMSS + RSA-2048)
 function generateQuantumWalletBundle(label) {
     const { publicKey, privateKey } = generateKeyPair();
     const latticeSeed = crypto.randomBytes(32);
@@ -28,9 +28,10 @@ function generateQuantumWalletBundle(label) {
 
     return {
         address,
-        algorithm: 'ML-KEM-768 / Dilithium-3 (Lattice Sim) + XMSS Hash-Root + RSA-2048',
-        latticePublicFingerprint: `LATTICE-${hashRoot.slice(0, 32).toUpperCase()}`,
-        hashSignatureRoot: `XMSS-${crypto.createHash('sha256').update(hashRoot).digest('hex').slice(0, 40)}`,
+        shield: 'ACTIVE - Kyber-1024 + Dilithium-5',
+        algorithm: 'Kyber-1024 (ML-KEM-1024) + Dilithium-5 (Lattice Sim) + XMSS + RSA-2048',
+        kyberPublicKeyFingerprint: `KYBER1024-${hashRoot.slice(0, 32).toUpperCase()}`,
+        dilithiumSignatureRoot: `DILITHIUM5-${crypto.createHash('sha256').update(hashRoot).digest('hex').slice(0, 40).toUpperCase()}`,
         publicKey,
         privateKeyPreview: `${privateKey.slice(0, 52)}... [PROTECTED]`,
         createdAt: new Date().toISOString(),
@@ -51,7 +52,7 @@ function decryptData(privateKey, encryptedData) {
     return decryptedData.toString('utf-8');
 }
 
-// Quantum-resistant symmetric encapsulation using AES-256-GCM + QKD-derived key
+// Quantum-resistant symmetric encapsulation using AES-256-GCM + Kyber-1024/QKD-derived key
 function encryptQuantumMessage(message, customKeyHex) {
     if (typeof message !== 'string' || message.length === 0) {
         throw new Error('Message must be a non-empty string.');
@@ -74,16 +75,16 @@ function encryptQuantumMessage(message, customKeyHex) {
         .update(key)
         .update(iv)
         .update(authTag)
-        .digest('hex')
-        .slice(0, 32);
+        .digest('hex');
 
     return {
-        algorithm: 'QKD-AES-256-GCM + Lattice-KEM Commitment',
+        algorithm: 'Kyber-1024 + Dilithium-5 + QKD-AES-256-GCM',
+        hash: `0x${latticeCommitment}`,
         ciphertext: encrypted.toString('base64'),
         iv: iv.toString('hex'),
         authTag: authTag.toString('hex'),
         keyHex: key.toString('hex'),
-        latticeCommitment,
+        latticeCommitment: latticeCommitment.slice(0, 32),
     };
 }
 
@@ -116,7 +117,7 @@ function decryptQuantumMessage({ ciphertext, iv, authTag, keyHex }) {
     return {
         plaintext: decrypted.toString('utf8'),
         verified: true,
-        algorithm: 'QKD-AES-256-GCM + Lattice-KEM Commitment',
+        algorithm: 'Kyber-1024 + Dilithium-5 + QKD-AES-256-GCM',
     };
 }
 

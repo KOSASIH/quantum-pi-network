@@ -164,15 +164,24 @@ app.post('/api/nft/mint', (req, res) => {
 });
 
 // === MODULE 4: GOVERNANCE & DAO ===
+app.get('/api/governance', (req, res) => {
+    const GovernanceService = require('../governance/GovernanceService');
+    res.json({
+        totalProposals: GovernanceService.getTotalProposalsCount(),
+        proposals: GovernanceService.listProposals(),
+    });
+});
 app.use('/api/governance', governanceRouter);
 
 // === MODULE 5: QUANTUM SECURITY, CRYPTOGRAPHY & JWT AUTH ===
 app.get('/api/quantum/status', (req, res) => {
     res.json({
-        quantumLayer: 'Post-Quantum Hybrid Simulation Active',
-        quantumApiProvider: config.apiKey ? 'External Quantum API Configured' : 'Local QKD Simulator (No API Key Required)',
-        algorithms: ['ML-KEM-768 (Lattice Sim)', 'XMSS Hash-Based Signatures', 'QKD BB84 Bitstream', 'AES-256-GCM'],
+        quantumShield: state.quantumShield,
+        quantumLayer: 'ACTIVE - Kyber-1024 + Dilithium-5',
+        quantumApiProvider: config.apiKey ? 'External Quantum API Configured' : 'Local Kyber-1024 / QKD Simulator (No API Key Required)',
+        algorithms: ['Kyber-1024 (ML-KEM-1024)', 'Dilithium-5 Lattice Signatures', 'QKD BB84 Bitstream', 'AES-256-GCM'],
         multisigPolicy: '2-of-3 Quantum-Resistant Multi-Sig',
+        threatsBlocked: state.threatsBlocked,
         auditLogs: state.auditLogs,
     });
 });
@@ -192,7 +201,7 @@ app.post('/api/quantum/key', (req, res) => {
 app.post('/api/quantum/keypair', (req, res) => {
     const label = (req.body && req.body.label) || 'Quantum Pi Operator';
     const bundle = quantumCrypto.generateQuantumWalletBundle(label);
-    state.addAuditLog('QUANTUM_WALLET_GENERATED', 'Nominal', `Generated quantum-resistant wallet ${bundle.address}.`);
+    state.addAuditLog('QUANTUM_WALLET_GENERATED', 'Nominal', `Generated Kyber-1024 + Dilithium-5 wallet ${bundle.address}.`);
     res.json(bundle);
 });
 
@@ -200,7 +209,7 @@ app.post('/api/quantum/encrypt', (req, res) => {
     try {
         const { message, keyHex } = req.body || {};
         const encrypted = quantumCrypto.encryptQuantumMessage(message, keyHex);
-        state.addAuditLog('QUANTUM_MESSAGE_ENCRYPTED', 'Nominal', 'Encrypted payload using QKD-AES-256-GCM.');
+        state.addAuditLog('QUANTUM_MESSAGE_ENCRYPTED', 'Nominal', `Encrypted payload (${encrypted.hash.slice(0, 18)}...) using Kyber-1024 + AES-256-GCM.`);
         res.json(encrypted);
     } catch (error) {
         res.status(400).json({ error: error.message });
@@ -272,25 +281,58 @@ app.post('/api/bridge/transfer', (req, res) => {
 app.get('/api/ecosystem/overview', (req, res) => {
     res.json({
         project: 'Quantum Pi Network',
+        version: 'v2.0',
         tagline: 'The Parent Technology of All Quantum Pi Technologies',
         ownerIdentity: 'KOSASIH / Cijoho 001',
         license: 'MIT + PIOS License',
         piCoinValueUsd: state.piCoinValueUsd,
         updates: state.ecosystemUpdates,
         feedback: state.feedbackList,
+        sdkSnippets: [
+            {
+                title: 'Node.js / Express SDK — Query Live Parent Command Center',
+                code: "const res = await fetch('http://localhost:3000/api/network/status');\nconst telemetry = await res.json();\nconsole.log(telemetry.blockHeight, telemetry.piCoinValueUsd);",
+            },
+            {
+                title: 'Pi Coin ($314,159 GCV) — Mint & Transfer via REST',
+                code: "await fetch('/api/coin/mint', {\n  method: 'POST',\n  headers: { 'Content-Type': 'application/json' },\n  body: JSON.stringify({ address: 'pi1qquantum0001', amount: 1 })\n});",
+            },
+            {
+                title: 'Kyber-1024 + Dilithium-5 Encryption & Holographic NFT Mint',
+                code: "await fetch('/api/nft/mint', {\n  method: 'POST',\n  headers: { 'Content-Type': 'application/json' },\n  body: JSON.stringify({ user_id: 'pi1qquantum0001', token_uri: 'https://quantum-pi.network/nft/3' })\n});",
+            },
+        ],
+        educationalResources: [
+            {
+                title: 'Proof of Quantum Stake (PoQS) Consensus',
+                summary: 'Combines validator stake weight with QKD BB84 / Kyber-1024 finality proofs to produce blocks every 3 seconds.',
+            },
+            {
+                title: 'Post-Quantum Shield: Kyber-1024 & Dilithium-5',
+                summary: 'Lattice-based key encapsulation and signature schemes engineered to resist Shor and Grover quantum adversaries.',
+            },
+            {
+                title: 'Holographic 3D NFT Standard & GLTF Fallback',
+                summary: 'Supports Three.js GLTFLoader meshes with automatic wireframe crystalline projection fallback when token URIs are metadata links.',
+            },
+            {
+                title: 'Pi Coin ($314,159 GCV) Ecosystem Accounting',
+                summary: 'Fixed simulated Global Consensus Value used consistently across wallets, minting, blocks, and cross-chain bridge settlements.',
+            },
+        ],
         smartContracts: [
             { name: 'PiCoin.sol', category: 'Currency ($314,159 GCV)', description: 'Core Pi Coin ERC-20 compatible stable digital currency with role-based mint/burn.' },
             { name: 'HolographicNFTMarketplace.sol', category: 'NFT & 3D', description: 'Holographic NFT minting, listing, and 3D URI registry.' },
             { name: 'Governance.sol', category: 'DAO', description: 'Decentralized proposal creation and community voting.' },
             { name: 'QuantumResistantMultiSigWallet.sol', category: 'Quantum Security', description: 'Multi-signature treasury protection against quantum adversaries.' },
             { name: 'QuantumOracle.sol', category: 'Oracle', description: 'Decentralized off-chain & quantum random data oracle.' },
-            { name: 'CrossChain.sol', category: 'Interoperability', description: 'Cross-chain relay for Ethereum, Stellar, and EVM chains.' },
+            { name: 'CrossChain.sol', category: 'Interoperability', description: 'Cross-chain relay for Ethereum, Solana, BNB, and Stellar.' },
             { name: 'DigitalConsciousness.sol', category: 'Research', description: 'Encrypted state persistence and temporal ledger experiments.' },
         ],
         apiEndpoints: [
             { method: 'GET', path: '/api/health', module: 'Core', description: 'Platform health, DB fallback & optional integration status' },
-            { method: 'GET', path: '/api/network/status', module: 'Mainnet Core', description: 'Live block height, PoQS validators, TPS & consensus state' },
-            { method: 'GET', path: '/api/network/blocks', module: 'Mainnet Core', description: 'Recent blocks and active transaction mempool' },
+            { method: 'GET', path: '/api/network/status', module: 'Mainnet Core', description: 'Live block height, 21,846 validators, 12,450 TPS, Shield & totals' },
+            { method: 'GET', path: '/api/network/blocks', module: 'Mainnet Core', description: 'Recent blocks and live transaction mempool' },
             { method: 'POST', path: '/api/network/blocks/produce', module: 'Mainnet Core', description: 'Produce next Proof of Quantum Stake block' },
             { method: 'POST', path: '/api/network/transaction', module: 'Mainnet Core', description: 'Submit transaction to Mainnet mempool' },
             { method: 'GET', path: '/api/wallets', module: 'Wallet & Pi Coin', description: 'List managed wallets and USD ($314,159/Pi) valuations' },
@@ -305,16 +347,16 @@ app.get('/api/ecosystem/overview', (req, res) => {
             { method: 'GET', path: '/api/marketplace/portal', module: 'NFT Marketplace', description: 'Portal summary & featured NFTs' },
             { method: 'GET', path: '/api/governance/proposals', module: 'Governance & DAO', description: 'List all DAO proposals and vote tallies' },
             { method: 'POST', path: '/api/governance/proposal', module: 'Governance & DAO', description: 'Create a new governance proposal' },
-            { method: 'POST', path: '/api/governance/vote', module: 'Governance & DAO', description: 'Cast a Yes/No vote on a proposal' },
-            { method: 'GET', path: '/api/quantum/status', module: 'Quantum Security', description: 'Quantum crypto status & security audit log' },
-            { method: 'POST', path: '/api/quantum/keypair', module: 'Quantum Security', description: 'Generate quantum-resistant wallet bundle' },
-            { method: 'POST', path: '/api/quantum/encrypt', module: 'Quantum Security', description: 'Encrypt message with QKD-AES-256-GCM' },
+            { method: 'POST', path: '/api/governance/vote', module: 'Governance & DAO', description: 'Cast a YES/NO vote on a proposal' },
+            { method: 'GET', path: '/api/quantum/status', module: 'Quantum Security', description: 'Kyber-1024 + Dilithium-5 shield status, Threats Blocked & audit log' },
+            { method: 'POST', path: '/api/quantum/keypair', module: 'Quantum Security', description: 'Generate Kyber-1024 + Dilithium-5 quantum wallet bundle' },
+            { method: 'POST', path: '/api/quantum/encrypt', module: 'Quantum Security', description: 'Encrypt message with Kyber-1024 + QKD-AES-256-GCM' },
             { method: 'POST', path: '/api/quantum/decrypt', module: 'Quantum Security', description: 'Decrypt & verify quantum ciphertext' },
             { method: 'POST', path: '/api/quantum/threat-scan', module: 'Quantum Security', description: 'Run threat & anomaly detection scan' },
             { method: 'POST', path: '/api/auth/token', module: 'Security Auth', description: 'Issue JWT session token for wallet address' },
-            { method: 'GET', path: '/api/bridge/status', module: 'Bridge', description: 'Cross-chain bridge health & transfer history' },
-            { method: 'POST', path: '/api/bridge/transfer', module: 'Bridge', description: 'Simulate cross-chain Pi Coin transfer' },
-            { method: 'GET', path: '/api/ecosystem/overview', module: 'Developer Portal', description: 'Ecosystem updates, smart contracts, and API catalog' },
+            { method: 'GET', path: '/api/bridge/status', module: 'Bridge', description: 'Cross-chain bridge health & Quantum Pi/Ethereum/Solana/BNB history' },
+            { method: 'POST', path: '/api/bridge/transfer', module: 'Bridge', description: 'Execute cross-chain Pi Coin transfer (PENDING -> SUCCESS)' },
+            { method: 'GET', path: '/api/ecosystem/overview', module: 'Developer Portal', description: 'SDK docs, educational guides, updates, contracts & API catalog' },
             { method: 'POST', path: '/api/ecosystem/feedback', module: 'Developer Portal', description: 'Submit community feedback' },
         ],
     });

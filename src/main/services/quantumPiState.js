@@ -1,8 +1,19 @@
 // src/main/services/quantumPiState.js
 
 const crypto = require('crypto');
+const GovernanceService = require('../../governance/GovernanceService');
 
 const PI_COIN_VALUE_USD = 314159;
+
+const SUPPORTED_BRIDGE_CHAINS = [
+    'Quantum Pi',
+    'Quantum Pi Mainnet',
+    'Ethereum',
+    'Solana',
+    'BNB',
+    'Stellar',
+    'Polygon',
+];
 
 function makeHash(input) {
     return '0x' + crypto.createHash('sha256').update(String(input)).digest('hex');
@@ -23,18 +34,23 @@ class QuantumPiState {
     constructor() {
         this.piCoinValueUsd = PI_COIN_VALUE_USD;
         this.blockHeight = 1048576;
-        this.tps = 12840;
+        this.validatorsOnline = 21846;
+        this.tps = 12450;
         this.consensus = 'Proof of Quantum Stake (PoQS)';
         this.networkStatus = 'LIVE';
+        this.quantumShield = 'ACTIVE - Kyber-1024 + Dilithium-5';
+        this.totalPiMinted = 1350000;
+        this.baseTotalNfts = 1247;
+        this.threatsBlocked = 1247;
 
         this.validators = [
-            { id: 'VAL-01', name: 'Cijoho-001 Genesis Validator', stakePi: 1200, uptime: '99.99%', qkdStatus: 'Entangled' },
-            { id: 'VAL-02', name: 'Quantum-Lattice-Alpha', stakePi: 980, uptime: '99.97%', qkdStatus: 'Entangled' },
-            { id: 'VAL-03', name: 'Pi-Consensus-Shard-03', stakePi: 860, uptime: '99.95%', qkdStatus: 'Verified' },
-            { id: 'VAL-04', name: 'QKD-Relay-Validator', stakePi: 790, uptime: '99.98%', qkdStatus: 'Entangled' },
-            { id: 'VAL-05', name: 'Holographic-Mesh-05', stakePi: 740, uptime: '99.94%', qkdStatus: 'Verified' },
-            { id: 'VAL-06', name: 'Stellar-Bridge-Witness', stakePi: 690, uptime: '99.92%', qkdStatus: 'Verified' },
-            { id: 'VAL-07', name: 'Interplanetary-DTN-07', stakePi: 640, uptime: '99.96%', qkdStatus: 'Entangled' },
+            { id: 'VAL-01', name: 'Cijoho-001 Genesis Validator', stakePi: 12000, uptime: '99.99%', qkdStatus: 'Kyber-1024 Entangled' },
+            { id: 'VAL-02', name: 'Quantum-Lattice-Alpha', stakePi: 9850, uptime: '99.98%', qkdStatus: 'Dilithium-5 Verified' },
+            { id: 'VAL-03', name: 'Pi-Consensus-Shard-03', stakePi: 8600, uptime: '99.95%', qkdStatus: 'Kyber-1024 Entangled' },
+            { id: 'VAL-04', name: 'QKD-Relay-Validator', stakePi: 7900, uptime: '99.98%', qkdStatus: 'Dilithium-5 Verified' },
+            { id: 'VAL-05', name: 'Holographic-Mesh-05', stakePi: 7400, uptime: '99.94%', qkdStatus: 'Kyber-1024 Entangled' },
+            { id: 'VAL-06', name: 'Solana-BNB-Bridge-Witness', stakePi: 6900, uptime: '99.92%', qkdStatus: 'Dilithium-5 Verified' },
+            { id: 'VAL-07', name: 'Interplanetary-DTN-07', stakePi: 6400, uptime: '99.96%', qkdStatus: 'Kyber-1024 Entangled' },
         ];
 
         this.blocks = [];
@@ -49,7 +65,7 @@ class QuantumPiState {
                 validator,
                 txCount: 4 + (i % 5),
                 consensusProof: `PoQS-${makeHash(`proof-${height}`).slice(2, 18)}`,
-                timestamp: new Date(Date.now() - i * 4000).toISOString(),
+                timestamp: new Date(Date.now() - i * 3000).toISOString(),
             });
         }
 
@@ -74,36 +90,37 @@ class QuantumPiState {
                 2,
                 {
                     id: 2,
-                    name: 'Lattice Entanglement Core',
+                    name: 'Kyber-1024 Entanglement Core',
                     description: 'Post-quantum holographic validator relic.',
-                    owner: 'pi1qquantum0002',
+                    owner: 'pi1qquantum0001',
                     token_uri: 'https://quantum-pi.network/nft/2',
                     created_at: new Date(Date.now() - 86400000 * 2).toISOString(),
                 },
             ],
         ]);
+        this.initialSeedNftCount = this.nfts.size;
         this.nextNftId = 3;
 
         this.auditLogs = [
             {
                 id: 'AUD-1001',
-                event: 'MAINNET_GENESIS_BOOT',
+                event: 'QUANTUM_SHIELD_ACTIVE',
                 severity: 'Nominal',
-                detail: 'Quantum Pi Network initialized with Proof of Quantum Stake (PoQS) and In-Memory Ledger.',
+                detail: 'Quantum Shield ACTIVE - Kyber-1024 + Dilithium-5 protecting 21,846 online validators.',
                 timestamp: new Date(Date.now() - 3600000).toISOString(),
             },
             {
                 id: 'AUD-1002',
-                event: 'MULTISIG_POLICY_VERIFIED',
+                event: 'THREAT_MITIGATION_VERIFIED',
                 severity: 'Nominal',
-                detail: '2-of-3 Quantum-Resistant Multi-Sig Vault active for pi1qquantum0001.',
+                detail: '1,247 simulated adversarial replay and Shor-class probes neutralized automatically.',
                 timestamp: new Date(Date.now() - 1800000).toISOString(),
             },
             {
                 id: 'AUD-1003',
-                event: 'LATTICE_KEY_ROTATION',
+                event: 'MULTISIG_POLICY_VERIFIED',
                 severity: 'Nominal',
-                detail: 'ML-KEM-768 / XMSS session entropy refreshed across 7 validators.',
+                detail: '2-of-3 Quantum-Resistant Multi-Sig Vault active for pi1qquantum0001.',
                 timestamp: new Date(Date.now() - 600000).toISOString(),
             },
         ];
@@ -111,51 +128,63 @@ class QuantumPiState {
         this.bridgeTransfers = [
             {
                 id: 'BRG-9001',
-                fromChain: 'Quantum Pi Mainnet',
+                fromChain: 'Quantum Pi',
                 toChain: 'Ethereum',
                 asset: 'Pi Coin',
                 amount: 1.25,
                 valueUsd: 1.25 * PI_COIN_VALUE_USD,
                 recipient: '0x742d35Cc6634C0532925a3b844Bc454e4438f44e',
                 txHash: makeHash('bridge-seed-1'),
-                status: 'Confirmed',
+                status: 'SUCCESS',
                 timestamp: new Date(Date.now() - 7200000).toISOString(),
             },
             {
                 id: 'BRG-9002',
-                fromChain: 'Stellar',
-                toChain: 'Quantum Pi Mainnet',
+                fromChain: 'Solana',
+                toChain: 'Quantum Pi',
+                asset: 'Pi Coin',
+                amount: 0.75,
+                valueUsd: 0.75 * PI_COIN_VALUE_USD,
+                recipient: 'pi1qquantum0001',
+                txHash: makeHash('bridge-seed-2'),
+                status: 'SUCCESS',
+                timestamp: new Date(Date.now() - 3600000).toISOString(),
+            },
+            {
+                id: 'BRG-9003',
+                fromChain: 'Quantum Pi',
+                toChain: 'BNB',
                 asset: 'Pi Coin',
                 amount: 0.5,
                 valueUsd: 0.5 * PI_COIN_VALUE_USD,
-                recipient: 'pi1qquantum0001',
-                txHash: makeHash('bridge-seed-2'),
-                status: 'Confirmed',
-                timestamp: new Date(Date.now() - 3600000).toISOString(),
+                recipient: 'bnb1qquantum0001cijoho',
+                txHash: makeHash('bridge-seed-3'),
+                status: 'SUCCESS',
+                timestamp: new Date(Date.now() - 1800000).toISOString(),
             },
         ];
 
         this.ecosystemUpdates = [
             {
                 id: 'UPD-01',
-                title: 'Quantum Pi Mainnet Simulation Core Live',
-                date: '2026-12-01',
+                title: 'Quantum Pi Network v2.0 — Parent Command Center Live',
+                date: '2026-12-11',
                 summary:
-                    'Proof of Quantum Stake block production, Pi Coin ($314,159 simulated GCV) transfers, and post-quantum encryption tools unified in one console.',
+                    'Upgraded Parent Command Center with 3-second PoQS auto-block production, 21,846 online validators, Kyber-1024 + Dilithium-5 security shield, and Solana/BNB/Ethereum bridge routing.',
             },
             {
                 id: 'UPD-02',
-                title: 'Holographic 3D NFT Viewer Upgrade',
-                date: '2026-11-28',
+                title: 'Holographic 3D NFT Viewer & Marketplace v2.0',
+                date: '2026-12-05',
                 summary:
-                    'Added interactive Three.js GLTF model loading with real-time crystalline holographic fallback for non-GLTF token URIs.',
+                    'Instant zero-refresh NFT minting with Three.js GLTFLoader and interactive wireframe holographic geometry fallback.',
             },
             {
                 id: 'UPD-03',
-                title: 'Cross-Chain Interoperability Bridge',
-                date: '2026-11-20',
+                title: 'Cross-Chain Interoperability (Quantum Pi <-> Ethereum <-> Solana <-> BNB)',
+                date: '2026-11-28',
                 summary:
-                    'Quantum Pi <-> Ethereum <-> Stellar <-> Polygon <-> Solana asset relay simulation enabled with cryptographic proof receipts.',
+                    'Real-time cross-chain settlement tracking PENDING -> SUCCESS transitions anchored to the fixed $314,159 Pi Coin GCV valuation.',
             },
         ];
 
@@ -163,8 +192,8 @@ class QuantumPiState {
             {
                 id: 'FB-1',
                 author: 'Cijoho Builder',
-                topic: 'Holographic Marketplace',
-                message: 'Seamless 3D fallback makes inspecting every NFT URI immediate.',
+                topic: 'Parent Command Center',
+                message: 'Live 3-second PoQS blocks and Kyber-1024 + Dilithium-5 encryption demo run cleanly without external dependencies.',
                 timestamp: new Date(Date.now() - 86400000).toISOString(),
             },
         ];
@@ -229,20 +258,31 @@ class QuantumPiState {
         return entry;
     }
 
-    // Module 1: Mainnet Core
+    getTotalNftsCount() {
+        return this.baseTotalNfts + Math.max(0, this.nfts.size - this.initialSeedNftCount);
+    }
+
+    // Module 1: Mainnet Core & Parent Command Center Telemetry
     getNetworkStatus() {
         return {
             projectName: 'Quantum Pi Network',
+            version: 'v2.0',
             tagline: 'The Parent Technology of All Quantum Pi Technologies',
             ownerIdentity: 'KOSASIH / Cijoho 001',
             networkStatus: this.networkStatus,
             blockHeight: this.blockHeight,
-            validatorsCount: this.validators.length,
+            validatorsCount: this.validatorsOnline,
+            validatorsOnline: this.validatorsOnline,
             validators: this.validators,
             tps: this.tps,
             consensus: this.consensus,
             mempoolCount: this.mempool.length,
             piCoinValueUsd: this.piCoinValueUsd,
+            totalPiMinted: this.totalPiMinted,
+            totalNfts: this.getTotalNftsCount(),
+            totalProposals: GovernanceService.getTotalProposalsCount(),
+            quantumShield: this.quantumShield,
+            threatsBlocked: this.threatsBlocked,
             latestBlockHash: this.blocks[this.blocks.length - 1].hash,
             timestamp: new Date().toISOString(),
         };
@@ -261,7 +301,7 @@ class QuantumPiState {
             tx.blockHeight = this.blockHeight;
         });
         this.mempool = [];
-        this.tps = 12400 + Math.floor(Math.random() * 1400);
+        this.tps = 12450;
 
         const parentHash = this.blocks[this.blocks.length - 1].hash;
         const newBlock = {
@@ -306,7 +346,6 @@ class QuantumPiState {
 
         this.mempool.unshift(tx);
         if (this.mempool.length > 30) this.mempool.pop();
-        this.tps = 12600 + Math.floor(Math.random() * 1600);
         return tx;
     }
 
@@ -428,6 +467,7 @@ class QuantumPiState {
         }
 
         wallet.balance = Number((wallet.balance + numericAmount).toFixed(6));
+        this.totalPiMinted = Number((this.totalPiMinted + numericAmount).toFixed(6));
 
         const tx = {
             id: `TX-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
@@ -457,6 +497,7 @@ class QuantumPiState {
                 ...wallet,
                 valueUsd: wallet.balance * this.piCoinValueUsd,
             },
+            totalPiMinted: this.totalPiMinted,
             transaction: tx,
         };
     }
@@ -606,11 +647,14 @@ class QuantumPiState {
 
     // Module 5: Threat Scan
     runThreatScan() {
+        this.threatsBlocked += 1;
         const report = {
             scanId: `SCAN-${Date.now()}`,
-            quantumEntropyScore: '99.94%',
-            latticeIntegrity: 'Verified (ML-KEM-768 + XMSS)',
+            quantumShield: this.quantumShield,
+            quantumEntropyScore: '99.97%',
+            latticeIntegrity: 'Verified (Kyber-1024 + Dilithium-5)',
             multisigQuorum: '2-of-3 Hardware Guarded',
+            threatsBlocked: this.threatsBlocked,
             anomaliesDetected: 0,
             recommendation: 'All Quantum Pi Network security layers operating nominally.',
             timestamp: new Date().toISOString(),
@@ -618,7 +662,7 @@ class QuantumPiState {
         this.addAuditLog(
             'QUANTUM_THREAT_SCAN',
             'Nominal',
-            `Scan ${report.scanId} completed with 0 anomalies (${report.quantumEntropyScore} entropy).`
+            `Scan ${report.scanId} verified (${report.threatsBlocked} total threats blocked).`
         );
         return report;
     }
@@ -628,20 +672,21 @@ class QuantumPiState {
         const totalBridgedPi = this.bridgeTransfers.reduce((acc, t) => acc + t.amount, 0);
         return {
             status: 'Operational',
-            supportedChains: ['Quantum Pi Mainnet', 'Ethereum', 'Stellar', 'Polygon', 'Solana'],
+            supportedChains: ['Quantum Pi', 'Ethereum', 'Solana', 'BNB', 'Stellar', 'Polygon'],
             totalBridgedPi: Number(totalBridgedPi.toFixed(4)),
             totalBridgedUsd: totalBridgedPi * this.piCoinValueUsd,
-            relayersOnline: 5,
+            relayersOnline: 6,
             transfers: this.bridgeTransfers,
         };
     }
 
     bridgeTransfer({ fromChain, toChain, asset = 'Pi Coin', amount, recipient }) {
-        const supported = ['Quantum Pi Mainnet', 'Ethereum', 'Stellar', 'Polygon', 'Solana'];
-        if (!supported.includes(fromChain) || !supported.includes(toChain)) {
-            throw new Error(`Supported chains: ${supported.join(', ')}`);
+        if (!SUPPORTED_BRIDGE_CHAINS.includes(fromChain) || !SUPPORTED_BRIDGE_CHAINS.includes(toChain)) {
+            throw new Error('Supported chains: Quantum Pi, Ethereum, Solana, BNB, Stellar, Polygon');
         }
-        if (fromChain === toChain) {
+        const normalizedFrom = fromChain === 'Quantum Pi Mainnet' ? 'Quantum Pi' : fromChain;
+        const normalizedTo = toChain === 'Quantum Pi Mainnet' ? 'Quantum Pi' : toChain;
+        if (normalizedFrom === normalizedTo) {
             throw new Error('Source and destination chains must differ.');
         }
         const numericAmount = Number(amount);
@@ -661,7 +706,7 @@ class QuantumPiState {
             valueUsd: numericAmount * this.piCoinValueUsd,
             recipient: recipient.trim(),
             txHash: makeHash(`bridge-${fromChain}-${toChain}-${numericAmount}-${Date.now()}`),
-            status: 'Confirmed',
+            status: 'SUCCESS',
             timestamp: new Date().toISOString(),
         };
         this.bridgeTransfers.unshift(transfer);

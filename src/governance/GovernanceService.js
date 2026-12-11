@@ -4,7 +4,8 @@ class GovernanceService {
     constructor() {
         this.proposals = new Map();
         this.votes = new Map();
-        this.counter = 4;
+        this.counter = 5;
+        this.baseProposalTotal = 48;
         this.seedProposals();
     }
 
@@ -12,46 +13,62 @@ class GovernanceService {
         const seeded = [
             {
                 id: 'QPI-001',
-                title: 'Activate Post-Quantum Lattice Signatures on Mainnet',
+                title: 'Naikin TPS ke 20,000?',
                 description:
-                    'Enable hybrid ML-KEM-768 and XMSS hash-based signature verification across all Quantum Pi Network validator nodes.',
+                    'Scale Proof of Quantum Stake (PoQS) parallel shard execution from 12,450 TPS to 20,000 TPS across all 21,846 online validators.',
                 proposer: 'KOSASIH / Cijoho 001',
-                category: 'Quantum Security',
-                votes: { yes: 142, no: 8 },
+                category: 'Protocol Upgrade',
+                votes: { yes: 1842, no: 114 },
                 status: 'active',
-                createdAt: new Date(Date.now() - 86400000 * 3).toISOString(),
+                createdAt: new Date(Date.now() - 1000 * 60 * 30).toISOString(),
             },
             {
                 id: 'QPI-002',
-                title: 'Expand Cross-Chain Liquidity Bridge ($314,159 Pi GCV)',
+                title: 'Tambah Bridge ke Solana?',
                 description:
-                    'Allocate 500 Pi Coin treasury liquidity to Ethereum, Stellar, and Polygon bridge vaults to stabilize cross-chain settlement.',
+                    'Expand Quantum Pi Cross-Chain Bridge liquidity and instant finality relayers for Solana <-> Ethereum <-> BNB with fixed $314,159 Pi GCV accounting.',
                 proposer: 'pi1qquantum0001',
                 category: 'Interoperability',
-                votes: { yes: 118, no: 19 },
+                votes: { yes: 1590, no: 205 },
+                status: 'active',
+                createdAt: new Date(Date.now() - 86400000).toISOString(),
+            },
+            {
+                id: 'QPI-003',
+                title: 'Activate Kyber-1024 + Dilithium-5 Shield Across All Shards',
+                description:
+                    'Enforce NIST post-quantum Kyber-1024 key encapsulation and Dilithium-5 lattice signatures across validator consensus.',
+                proposer: 'KOSASIH / Cijoho 001',
+                category: 'Quantum Security',
+                votes: { yes: 2104, no: 42 },
                 status: 'active',
                 createdAt: new Date(Date.now() - 86400000 * 2).toISOString(),
             },
             {
-                id: 'QPI-003',
+                id: 'QPI-004',
                 title: 'Holographic 3D NFT Creator Ecosystem Grants',
                 description:
-                    'Fund open-source Three.js GLTF holographic asset tooling and zero-gas minting credits for community builders.',
+                    'Fund open-source Three.js GLTF holographic asset tooling and zero-fee minting credits for community builders.',
                 proposer: 'pi1qquantum0002',
                 category: 'NFT Marketplace',
-                votes: { yes: 95, no: 12 },
+                votes: { yes: 985, no: 68 },
                 status: 'passed',
-                createdAt: new Date(Date.now() - 86400000).toISOString(),
+                createdAt: new Date(Date.now() - 86400000 * 3).toISOString(),
             },
         ];
 
         seeded.forEach((proposal) => this.proposals.set(proposal.id, proposal));
+        this.initialSeedCount = seeded.length;
     }
 
     listProposals() {
         return Array.from(this.proposals.values()).sort(
             (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
         );
+    }
+
+    getTotalProposalsCount() {
+        return this.baseProposalTotal + Math.max(0, this.proposals.size - this.initialSeedCount);
     }
 
     createProposal(title, description, proposer, category = 'Protocol Upgrade') {

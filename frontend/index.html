@@ -3,8 +3,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="description" content="Quantum Pi Network — The Parent Technology of All Quantum Pi Technologies featuring Pi Coin ($314,159 GCV), Holographic NFTs, DAO Governance, Quantum Security, and Cross-Chain Bridge.">
-    <title>Quantum Pi Network — The Parent Technology</title>
+    <meta name="description" content="Quantum Pi Network v2.0 — The Parent Technology of All Quantum Pi Technologies featuring Pi Coin ($314,159), Holographic NFTs, DAO Governance, Kyber-1024 Quantum Security, and Cross-Chain Bridge.">
+    <title>Quantum Pi Network v2.0 — Parent Command Center</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Outfit:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600&display=swap" rel="stylesheet">
@@ -41,57 +41,93 @@
     </header>
 
     <main class="container">
-        <section class="disclaimer-strip" aria-label="Ecosystem Simulation Notice">
-            <span><strong>Ecosystem Notice:</strong> Independent research &amp; development platform by KOSASIH / Cijoho 001. Pi Coin ($314,159) is a simulated Global Consensus Value running on Express + In-Memory storage unless connected to a live RPC node.</span>
+        <section class="disclaimer-strip" aria-label="Ecosystem Notice">
+            <span><strong>Quantum Pi Network:</strong> The Parent Technology of All Quantum Pi Technologies · Owner: KOSASIH / Cijoho 001 · License: MIT + PIOS License · Pi Coin = $314,159 FIXED (Simulated Global Consensus Value).</span>
         </section>
 
-        <!-- MODULE 1: MAINNET DASHBOARD -->
+        <!-- PARENT COMMAND CENTER + MODULE 1: MAINNET CORE -->
         <section id="view-dashboard" class="module-view active" aria-labelledby="dashboardHeading">
             <div class="hero-panel">
                 <div class="hero-copy">
                     <p class="eyebrow">The Parent Technology of All Quantum Pi Technologies</p>
-                    <h1 id="dashboardHeading">Quantum Pi Mainnet Core</h1>
+                    <h1 id="dashboardHeading">QUANTUM PI NETWORK v2.0 - PARENT COMMAND CENTER</h1>
                     <p class="hero-sub">
-                        Proof of Quantum Stake consensus, post-quantum cryptography, Pi Coin settlement at a fixed $314,159 ecosystem valuation, and interoperable holographic assets.
+                        Live Proof of Quantum Stake consensus producing blocks every 3 seconds across 21,846 validators, Kyber-1024 + Dilithium-5 post-quantum defense, and fixed $314,159 Pi Coin settlement.
                     </p>
                     <div class="hero-actions">
                         <button type="button" id="produceBlockBtn" class="btn-primary">Produce Block (PoQS)</button>
+                        <button type="button" id="toggleAutoBlockBtn" class="btn-secondary">Pause 3s Auto-Blocks</button>
                         <button type="button" id="refreshNetworkBtn" class="btn-secondary">Refresh Telemetry</button>
                     </div>
+                    <div id="dashboardActionStatus" class="feedback-msg" role="status" aria-live="polite"></div>
                 </div>
                 <div class="valuation-card">
-                    <span class="meta-label">Pi Coin Reference Value</span>
-                    <strong class="valuation-figure mono">1 Pi = $314,159</strong>
-                    <span class="meta-sub">License: MIT + PIOS · Owner: KOSASIH / Cijoho 001</span>
+                    <span class="meta-label">Pi Price (Fixed Reference)</span>
+                    <strong id="kpiPiPrice" class="valuation-figure mono">$314,159 FIXED</strong>
+                    <span class="meta-sub">Quantum Shield: <strong id="kpiShieldBanner" class="accent-text">ACTIVE - Kyber-1024 + Dilithium-5</strong></span>
+                    <span class="meta-sub">Owner: KOSASIH / Cijoho 001 · MIT + PIOS License</span>
                 </div>
             </div>
 
-            <div class="kpi-grid" aria-label="Mainnet telemetry">
+            <div class="command-grid" aria-label="Parent Command Center Live Metrics">
                 <article class="kpi-card">
                     <span class="kpi-label">Block Height</span>
                     <strong id="kpiBlockHeight" class="kpi-value mono">1,048,576</strong>
+                    <span class="kpi-meta" id="kpiBlockCadence">Auto +1 every 3s · PoQS</span>
+                </article>
+                <article class="kpi-card">
+                    <span class="kpi-label">Validators</span>
+                    <strong id="kpiValidators" class="kpi-value mono">21,846 Online</strong>
                     <span class="kpi-meta">Proof of Quantum Stake</span>
                 </article>
                 <article class="kpi-card">
-                    <span class="kpi-label">Active Validators</span>
-                    <strong id="kpiValidators" class="kpi-value mono">7</strong>
-                    <span class="kpi-meta">QKD Entangled Quorum</span>
-                </article>
-                <article class="kpi-card">
-                    <span class="kpi-label">Throughput (TPS)</span>
-                    <strong id="kpiTps" class="kpi-value mono">12,840</strong>
+                    <span class="kpi-label">TPS</span>
+                    <strong id="kpiTps" class="kpi-value mono">12,450</strong>
                     <span class="kpi-meta">Mempool: <span id="kpiMempool">0</span> pending</span>
                 </article>
                 <article class="kpi-card">
                     <span class="kpi-label">Network Status</span>
-                    <strong id="kpiStatus" class="kpi-value status-live">LIVE</strong>
+                    <strong id="kpiStatus" class="kpi-value status-live">LIVE 🟢</strong>
                     <span class="kpi-meta" id="kpiDbMode">In-Memory Fallback Ready</span>
+                </article>
+                <article class="kpi-card">
+                    <span class="kpi-label">Pi Price</span>
+                    <strong class="kpi-value mono accent-text">$314,159 FIXED</strong>
+                    <span class="kpi-meta">1 Pi Coin = $314,159 USD</span>
+                </article>
+                <article class="kpi-card">
+                    <span class="kpi-label">Total Pi Minted</span>
+                    <strong id="kpiTotalPiMinted" class="kpi-value mono">1,350,000 Pi</strong>
+                    <span class="kpi-meta">Updates live on Mint</span>
+                </article>
+                <article class="kpi-card">
+                    <span class="kpi-label">Total NFTs</span>
+                    <strong id="kpiTotalNfts" class="kpi-value mono">1,247</strong>
+                    <span class="kpi-meta">Holographic 3D Registry</span>
+                </article>
+                <article class="kpi-card">
+                    <span class="kpi-label">Total Proposals</span>
+                    <strong id="kpiTotalProposals" class="kpi-value mono">48</strong>
+                    <span class="kpi-meta">Quantum Shield: <span id="kpiQuantumShieldShort">ACTIVE</span></span>
                 </article>
             </div>
 
-            <div class="split-grid">
+            <div class="shield-banner">
+                <div>
+                    <span class="kpi-label">Quantum Shield Architecture</span>
+                    <strong id="kpiQuantumShield" class="mono accent-text">ACTIVE - Kyber-1024 + Dilithium-5</strong>
+                </div>
+                <div class="inline-actions">
+                    <button type="button" class="btn-secondary btn-sm" data-nav="wallet">Open Wallet &amp; Mint</button>
+                    <button type="button" class="btn-secondary btn-sm" data-nav="marketplace">Open NFT Marketplace</button>
+                    <button type="button" class="btn-secondary btn-sm" data-nav="governance">Open DAO Voting</button>
+                    <button type="button" class="btn-secondary btn-sm" data-nav="bridge">Open Bridge</button>
+                </div>
+            </div>
+
+            <div class="split-grid top-gap">
                 <div class="panel">
-                    <h2>Submit Mainnet Transaction</h2>
+                    <h2>Module 1: Mainnet Core &amp; Mempool</h2>
                     <form id="networkTxForm" class="stack-form">
                         <div class="field-row">
                             <div class="field">
@@ -117,15 +153,15 @@
                     </form>
                     <div id="netTxStatus" class="feedback-msg" role="status" aria-live="polite"></div>
 
-                    <h3 class="subsection-title">Transaction Pool (Mempool)</h3>
+                    <h3 class="subsection-title">Transaction Pool (Live Mempool)</h3>
                     <div id="mempoolList" class="table-wrap"></div>
                 </div>
 
                 <div class="panel">
-                    <h2>Recent Mainnet Blocks</h2>
+                    <h2>Live PoQS Blocks (3s Cadence)</h2>
                     <div id="blocksList" class="table-wrap"></div>
 
-                    <h3 class="subsection-title">Active PoQS Validators</h3>
+                    <h3 class="subsection-title">Featured PoQS Validators (21,846 Online)</h3>
                     <div id="validatorsList" class="table-wrap"></div>
                 </div>
             </div>
@@ -135,25 +171,25 @@
         <section id="view-wallet" class="module-view" aria-labelledby="walletHeading">
             <div class="section-header">
                 <div>
-                    <h1>Pi Coin Wallet &amp; Treasury</h1>
-                    <p class="section-sub">Mint Pi Coin, transfer across standard or 2-of-3 multi-sig vaults, and track USD valuation at 1 Pi Coin = $314,159.</p>
+                    <h1 id="walletHeading">Pi Coin Wallet &amp; Mint Console</h1>
+                    <p class="section-sub">Mint Pi Coin, send and receive across standard or 2-of-3 multi-sig vaults, and track USD valuation at 1 Pi = $314,159 FIXED.</p>
                 </div>
                 <div class="inline-actions">
-                    <span class="mono valuation-inline">Fixed Rate: 1 Pi = $314,159</span>
+                    <span class="mono valuation-inline">1 Pi = $314,159 FIXED</span>
                 </div>
             </div>
 
             <div class="split-grid">
                 <div class="panel">
-                    <h2>Wallet Inspector &amp; Balance</h2>
+                    <h2>Wallet Inspector, Receive &amp; Vaults</h2>
                     <form id="walletLookupForm" class="inline-form">
                         <input type="text" id="walletLookupInput" value="pi1qquantum0001" placeholder="Enter pi1q... address" required>
-                        <button type="submit" class="btn-secondary">Check Balance</button>
+                        <button type="submit" id="checkBalanceBtn" class="btn-secondary">Check Balance</button>
                     </form>
 
                     <div class="wallet-summary">
                         <div>
-                            <span class="kpi-label">Active Address</span>
+                            <span class="kpi-label">Active Receive Address</span>
                             <div id="activeWalletAddress" class="mono address-text">pi1qquantum0001</div>
                             <div id="activeWalletMeta" class="kpi-meta">Loading wallet details...</div>
                         </div>
@@ -163,7 +199,15 @@
                         </div>
                     </div>
 
-                    <div class="field">
+                    <div class="receive-box">
+                        <div>
+                            <span class="kpi-label">Receive Pi Coin ($314,159 / Pi)</span>
+                            <p class="kpi-meta">Share your active Quantum Pi address to receive instant transfers.</p>
+                        </div>
+                        <button type="button" id="copyReceiveAddressBtn" class="btn-secondary btn-sm">Copy Receive Address</button>
+                    </div>
+
+                    <div class="field top-gap">
                         <label for="managedWalletsSelect">Managed Wallets</label>
                         <select id="managedWalletsSelect"></select>
                     </div>
@@ -188,13 +232,13 @@
 
                     <form id="importWalletForm" class="inline-form top-gap">
                         <input type="text" id="importSeedInput" placeholder="Import by address or recovery phrase" required>
-                        <button type="submit" class="btn-secondary">Import Wallet</button>
+                        <button type="submit" id="importWalletBtn" class="btn-secondary">Import Wallet</button>
                     </form>
                     <div id="walletActionStatus" class="feedback-msg" role="status" aria-live="polite"></div>
                 </div>
 
                 <div class="panel">
-                    <h2>Mint &amp; Transfer Pi Coin</h2>
+                    <h2>Mint &amp; Send Pi Coin (1 Pi = $314,159)</h2>
                     <form id="mintCoinForm" class="stack-form">
                         <h3>Mint Pi Coin</h3>
                         <div class="field-row">
@@ -213,7 +257,7 @@
                     <hr class="hairline">
 
                     <form id="transferCoinForm" class="stack-form">
-                        <h3>Transfer Pi Coin</h3>
+                        <h3>Send / Transfer Pi Coin</h3>
                         <div class="field-row">
                             <div class="field">
                                 <label for="transferFrom">Sender Address</label>
@@ -246,7 +290,7 @@
             <div class="section-header">
                 <div>
                     <h1 id="marketplaceHeading">Holographic NFT Marketplace</h1>
-                    <p class="section-sub">Mint holographic 3D assets and inspect them in our interactive Three.js viewer with GLTFLoader and procedural wireframe fallback.</p>
+                    <p class="section-sub">Mint holographic 3D assets instantly without page reload and inspect them in Three.js with GLTFLoader and wireframe holographic fallback.</p>
                 </div>
                 <div class="inline-actions">
                     <a href="/portal" target="_blank" rel="noopener noreferrer" class="btn-secondary">Open Static Portal</a>
@@ -288,7 +332,10 @@
             <div class="section-header">
                 <div>
                     <h1 id="governanceHeading">Decentralized Governance &amp; DAO</h1>
-                    <p class="section-sub">Create network improvement proposals and cast verifiable community votes across the Quantum Pi ecosystem.</p>
+                    <p class="section-sub">Create network proposals and vote YES / NO with instant live tally updates across Quantum Pi Network.</p>
+                </div>
+                <div class="inline-actions">
+                    <span class="mono valuation-inline">Total Proposals: <span id="govTotalProposalsBadge">48</span></span>
                 </div>
             </div>
 
@@ -298,7 +345,7 @@
                     <form id="proposalForm" class="stack-form">
                         <div class="field">
                             <label for="propTitle">Proposal Title</label>
-                            <input type="text" id="propTitle" placeholder="e.g. Upgrade PoQS Block Interval to 2s" required>
+                            <input type="text" id="propTitle" placeholder="e.g. Enable Quantum Zero-Fee Bridge Tier" required>
                         </div>
                         <div class="field">
                             <label for="propCategory">Category</label>
@@ -324,7 +371,7 @@
 
                 <div class="panel">
                     <div class="panel-header-row">
-                        <h2>Active Proposals</h2>
+                        <h2>Active Community Proposals</h2>
                         <div class="inline-field">
                             <label for="voterAddressInput">Voter ID:</label>
                             <input type="text" id="voterAddressInput" value="pi1qquantum0001">
@@ -340,11 +387,34 @@
             <div class="section-header">
                 <div>
                     <h1 id="quantumHeading">Quantum Security &amp; Cryptography</h1>
-                    <p class="section-sub">Post-quantum lattice wallet generation, QKD BB84 key derivation, AES-256-GCM encryption demo, JWT authentication, and threat monitoring.</p>
+                    <p class="section-sub">Kyber-1024 + Dilithium-5 quantum-resistant wallet generation, encrypt/decrypt hash verification, threat mitigation, and audit monitoring.</p>
                 </div>
                 <div class="inline-actions">
                     <button type="button" id="runThreatScanBtn" class="btn-primary">Run Threat Scan</button>
                 </div>
+            </div>
+
+            <div class="kpi-grid" aria-label="Quantum Security Summary">
+                <article class="kpi-card">
+                    <span class="kpi-label">Quantum Shield</span>
+                    <strong id="secShieldStatus" class="kpi-value mono status-live">ACTIVE</strong>
+                    <span class="kpi-meta">Kyber-1024 + Dilithium-5</span>
+                </article>
+                <article class="kpi-card">
+                    <span class="kpi-label">Threats Blocked</span>
+                    <strong id="secThreatsBlocked" class="kpi-value mono">1,247</strong>
+                    <span class="kpi-meta">Shor / Replay Probes</span>
+                </article>
+                <article class="kpi-card">
+                    <span class="kpi-label">Multi-Sig Vault Policy</span>
+                    <strong class="kpi-value mono">2-of-3</strong>
+                    <span class="kpi-meta">Quantum Hardware Guarded</span>
+                </article>
+                <article class="kpi-card">
+                    <span class="kpi-label">Pi Value Anchor</span>
+                    <strong class="kpi-value mono accent-text">$314,159</strong>
+                    <span class="kpi-meta">Fixed GCV Protected</span>
+                </article>
             </div>
 
             <div class="split-grid">
@@ -358,18 +428,22 @@
                         <button type="button" id="genQkdKeyBtn" class="btn-secondary">Generate 64-bit QKD Key</button>
                         <button type="button" id="issueJwtBtn" class="btn-secondary">Issue &amp; Verify JWT Session</button>
                     </div>
-                    <pre id="quantumKeyOutput" class="code-output">Click "Generate Quantum Wallet" to inspect ML-KEM-768 / XMSS / RSA-2048 keys.</pre>
+                    <pre id="quantumKeyOutput" class="code-output">Click "Generate Quantum Wallet" to inspect Kyber-1024 + Dilithium-5 keys.</pre>
                 </div>
 
                 <div class="panel">
-                    <h2>Quantum Encryption &amp; Decryption Demo</h2>
+                    <h2>Encrypt &amp; Decrypt Demo (Hash + Plaintext)</h2>
                     <form id="quantumEncryptForm" class="stack-form">
                         <div class="field">
-                            <label for="quantumPlaintext">Plaintext Message</label>
+                            <label for="quantumPlaintext">Original Message</label>
                             <textarea id="quantumPlaintext" rows="2" required>Quantum Pi Network GCV Consensus Payload #314159</textarea>
                         </div>
-                        <button type="submit" id="encryptMsgBtn" class="btn-primary">Encrypt with QKD-AES-256-GCM</button>
+                        <button type="submit" id="encryptMsgBtn" class="btn-primary">Encrypt Message</button>
                     </form>
+
+                    <div id="quantumHashBox" class="hash-preview hidden">
+                        <div><span class="kpi-label">Commitment Hash:</span> <span id="quantumHashValue" class="mono accent-text"></span></div>
+                    </div>
 
                     <form id="quantumDecryptForm" class="stack-form top-gap">
                         <div class="field">
@@ -390,8 +464,11 @@
                             <label for="quantumKeyHex">Session Key (Hex)</label>
                             <input type="text" id="quantumKeyHex" required>
                         </div>
-                        <button type="submit" id="decryptMsgBtn" class="btn-secondary">Decrypt &amp; Verify</button>
+                        <button type="submit" id="decryptMsgBtn" class="btn-secondary">Decrypt &amp; Show Original</button>
                     </form>
+                    <div id="quantumDecryptedBox" class="hash-preview hidden">
+                        <div><span class="kpi-label">Decrypted Original Message:</span> <strong id="quantumDecryptedValue"></strong></div>
+                    </div>
                     <div id="quantumCryptoResult" class="feedback-msg" role="status" aria-live="polite"></div>
                 </div>
             </div>
@@ -408,33 +485,35 @@
             <div class="section-header">
                 <div>
                     <h1 id="bridgeHeading">Interoperability &amp; Cross-Chain Bridge</h1>
-                    <p class="section-sub">Bridge Pi Coin and holographic assets seamlessly between Quantum Pi Mainnet, Ethereum, Stellar, Polygon, and Solana.</p>
+                    <p class="section-sub">Bridge Pi Coin ($314,159 FIXED) across Quantum Pi, Ethereum, Solana, and BNB with live PENDING &rarr; SUCCESS execution tracking.</p>
                 </div>
             </div>
 
             <div class="split-grid">
                 <div class="panel">
-                    <h2>Execute Cross-Chain Transfer</h2>
+                    <h2>Execute Cross-Chain Bridge Transfer</h2>
                     <form id="bridgeForm" class="stack-form">
                         <div class="field-row">
                             <div class="field">
                                 <label for="bridgeFromChain">Source Chain</label>
                                 <select id="bridgeFromChain">
-                                    <option value="Quantum Pi Mainnet">Quantum Pi Mainnet</option>
+                                    <option value="Quantum Pi">Quantum Pi</option>
                                     <option value="Ethereum">Ethereum</option>
+                                    <option value="Solana">Solana</option>
+                                    <option value="BNB">BNB</option>
                                     <option value="Stellar">Stellar</option>
                                     <option value="Polygon">Polygon</option>
-                                    <option value="Solana">Solana</option>
                                 </select>
                             </div>
                             <div class="field">
                                 <label for="bridgeToChain">Destination Chain</label>
                                 <select id="bridgeToChain">
                                     <option value="Ethereum">Ethereum</option>
-                                    <option value="Quantum Pi Mainnet">Quantum Pi Mainnet</option>
+                                    <option value="Solana">Solana</option>
+                                    <option value="BNB">BNB</option>
+                                    <option value="Quantum Pi">Quantum Pi</option>
                                     <option value="Stellar">Stellar</option>
                                     <option value="Polygon">Polygon</option>
-                                    <option value="Solana">Solana</option>
                                 </select>
                             </div>
                         </div>
@@ -442,7 +521,7 @@
                             <div class="field">
                                 <label for="bridgeAsset">Asset</label>
                                 <select id="bridgeAsset">
-                                    <option value="Pi Coin">Pi Coin ($314,159)</option>
+                                    <option value="Pi Coin">Pi Coin ($314,159 FIXED)</option>
                                     <option value="Wrapped Quantum Pi (wQPI)">Wrapped Quantum Pi (wQPI)</option>
                                 </select>
                             </div>
@@ -455,8 +534,15 @@
                             <label for="bridgeRecipient">Destination Address</label>
                             <input type="text" id="bridgeRecipient" value="0x742d35Cc6634C0532925a3b844Bc454e4438f44e" required>
                         </div>
-                        <button type="submit" id="bridgeSubmitBtn" class="btn-primary">Relay Cross-Chain Asset</button>
+                        <button type="submit" id="bridgeSubmitBtn" class="btn-primary">Transfer Cross-Chain</button>
                     </form>
+
+                    <div id="bridgePipelineBox" class="bridge-pipeline top-gap">
+                        <span class="kpi-label">Bridge Status:</span>
+                        <span id="bridgeStepPending" class="bridge-step">PENDING</span>
+                        <span aria-hidden="true">&rarr;</span>
+                        <span id="bridgeStepSuccess" class="bridge-step">SUCCESS</span>
+                    </div>
                     <div id="bridgeStatusMsg" class="feedback-msg" role="status" aria-live="polite"></div>
                 </div>
 
@@ -472,20 +558,26 @@
         <section id="view-docs" class="module-view" aria-labelledby="docsHeading">
             <div class="section-header">
                 <div>
-                    <h1 id="docsHeading">Developer Portal &amp; Ecosystem</h1>
-                    <p class="section-sub">Complete REST API reference, Solidity smart contract catalog, community updates, and optional external integration readiness.</p>
+                    <h1 id="docsHeading">Developer Portal &amp; Ecosystem Docs</h1>
+                    <p class="section-sub">Complete REST API reference, SDK examples, educational guides, Solidity smart contracts, and community updates.</p>
                 </div>
             </div>
 
             <div class="panel">
-                <h2>Interactive API Reference</h2>
+                <h2>Interactive API Reference (All Routes)</h2>
                 <div id="apiTestOutput" class="code-output hidden"></div>
                 <div id="apiDocsList" class="table-wrap top-gap"></div>
             </div>
 
             <div class="split-grid top-gap">
                 <div class="panel">
-                    <h2>Solidity Smart Contracts &amp; SDK Stack</h2>
+                    <h2>SDK Quickstart &amp; Educational Resources</h2>
+                    <div id="sdkSnippetsList" class="proposal-stack"></div>
+
+                    <h3 class="subsection-title">Educational Resources</h3>
+                    <div id="educationalList" class="proposal-stack"></div>
+
+                    <h3 class="subsection-title">Solidity Smart Contracts</h3>
                     <div id="contractsList" class="proposal-stack"></div>
                 </div>
 
@@ -542,7 +634,7 @@
     <footer class="footer">
         <div class="footer-inner">
             <span>&copy; 2023 Quantum Pi Network. All rights reserved.</span>
-            <span>KOSASIH / Cijoho 001 · MIT + PIOS License · 1 Pi Coin = $314,159 (Simulated GCV)</span>
+            <span>KOSASIH / Cijoho 001 · MIT + PIOS License · 1 Pi Coin = $314,159 FIXED</span>
         </div>
     </footer>
 
