@@ -133,6 +133,92 @@ app.post('/api/coin/transfer', (req, res) => {
     }
 });
 
+// === QPI MAIN COIN APIs ===
+app.get('/api/qpi/status', (req, res) => {
+    res.json(state.getQpiStatus());
+});
+
+app.post('/api/qpi/mint', (req, res) => {
+    try {
+        const result = state.mintCoin(req.body || {});
+        res.status(201).json(result);
+    } catch (error) {
+        res.status(400).json({ error: error.message });
+    }
+});
+
+app.post('/api/qpi/transfer', (req, res) => {
+    try {
+        const result = state.transferCoin(req.body || {});
+        res.status(200).json(result);
+    } catch (error) {
+        res.status(400).json({ error: error.message });
+    }
+});
+
+app.get('/api/qpi/balance/:address', (req, res) => {
+    try {
+        const balanceInfo = state.getWalletBalance(req.params.address);
+        res.json(balanceInfo);
+    } catch (error) {
+        res.status(400).json({ error: error.message });
+    }
+});
+
+// === v2.2 QPI EVERYDAY PAY, STAKING & MERCHANT APIs ===
+app.get('/api/qpi/pay/catalog', (req, res) => {
+    res.json(state.getEverydayPayCatalog());
+});
+
+app.post('/api/qpi/pay', (req, res) => {
+    try {
+        const result = state.payWithQpi(req.body || {});
+        res.status(200).json(result);
+    } catch (error) {
+        res.status(400).json({ error: error.message });
+    }
+});
+
+app.get('/api/qpi/staking/:address', (req, res) => {
+    try {
+        const info = state.getStakingStatus(req.params.address);
+        res.json(info);
+    } catch (error) {
+        res.status(400).json({ error: error.message });
+    }
+});
+
+app.post('/api/qpi/stake', (req, res) => {
+    try {
+        const result = state.stakeQpi(req.body || {});
+        res.status(200).json(result);
+    } catch (error) {
+        res.status(400).json({ error: error.message });
+    }
+});
+
+app.post('/api/qpi/unstake', (req, res) => {
+    try {
+        const result = state.unstakeQpi(req.body || {});
+        res.status(200).json(result);
+    } catch (error) {
+        res.status(400).json({ error: error.message });
+    }
+});
+
+app.get('/api/qpi/merchants', (req, res) => {
+    res.json(state.listMerchants());
+});
+
+app.post('/api/qpi/merchant', (req, res) => {
+    try {
+        const result = state.createMerchant(req.body || {});
+        res.status(201).json(result);
+    } catch (error) {
+        res.status(400).json({ error: error.message });
+    }
+});
+
 // === MODULE 3: HOLOGRAPHIC NFT MARKETPLACE ===
 app.get('/api/marketplace/nfts', (req, res) => {
     res.json(state.listNFTs());
@@ -175,6 +261,7 @@ app.use('/api/governance', governanceRouter);
 
 // === MODULE 5: QUANTUM SECURITY, CRYPTOGRAPHY & JWT AUTH ===
 app.get('/api/quantum/status', (req, res) => {
+    const qpiVault = state.getQpiVaultSummary();
     res.json({
         quantumShield: state.quantumShield,
         quantumLayer: 'ACTIVE - Kyber-1024 + Dilithium-5',
@@ -182,6 +269,7 @@ app.get('/api/quantum/status', (req, res) => {
         algorithms: ['Kyber-1024 (ML-KEM-1024)', 'Dilithium-5 Lattice Signatures', 'QKD BB84 Bitstream', 'AES-256-GCM'],
         multisigPolicy: '2-of-3 Quantum-Resistant Multi-Sig',
         threatsBlocked: state.threatsBlocked,
+        qpiVault,
         auditLogs: state.auditLogs,
     });
 });
@@ -281,82 +369,95 @@ app.post('/api/bridge/transfer', (req, res) => {
 app.get('/api/ecosystem/overview', (req, res) => {
     res.json({
         project: 'Quantum Pi Network',
-        version: 'v2.0',
+        version: 'v2.2',
         tagline: 'The Parent Technology of All Quantum Pi Technologies',
         ownerIdentity: 'KOSASIH / Cijoho 001',
         license: 'MIT + PIOS License',
         piCoinValueUsd: state.piCoinValueUsd,
+        qpiStatus: state.getQpiStatus(),
+        qpiTokenomics: state.qpiTokenomics,
         updates: state.ecosystemUpdates,
         feedback: state.feedbackList,
         sdkSnippets: [
             {
-                title: 'Node.js / Express SDK — Query Live Parent Command Center',
-                code: "const res = await fetch('http://localhost:3000/api/network/status');\nconst telemetry = await res.json();\nconsole.log(telemetry.blockHeight, telemetry.piCoinValueUsd);",
+                title: 'Node.js / Express SDK — Query Live QPI Main Coin & Parent Command Center',
+                code: "const res = await fetch('http://localhost:3000/api/qpi/status');\nconst qpi = await res.json();\nconsole.log(qpi.symbol, qpi.circulating, qpi.price);",
             },
             {
-                title: 'Pi Coin ($314,159 GCV) — Mint & Transfer via REST',
-                code: "await fetch('/api/coin/mint', {\n  method: 'POST',\n  headers: { 'Content-Type': 'application/json' },\n  body: JSON.stringify({ address: 'pi1qquantum0001', amount: 1 })\n});",
+                title: 'QPI Main Coin ($314,159 FIXED) — Mint & Transfer via REST',
+                code: "await fetch('/api/qpi/mint', {\n  method: 'POST',\n  headers: { 'Content-Type': 'application/json' },\n  body: JSON.stringify({ to: 'pi1qquantum0001', amount: 1 })\n});",
             },
             {
-                title: 'Kyber-1024 + Dilithium-5 Encryption & Holographic NFT Mint',
-                code: "await fetch('/api/nft/mint', {\n  method: 'POST',\n  headers: { 'Content-Type': 'application/json' },\n  body: JSON.stringify({ user_id: 'pi1qquantum0001', token_uri: 'https://quantum-pi.network/nft/3' })\n});",
+                title: 'Kyber-1024 + Dilithium-5 Encryption & Holographic NFT Mint (0.01 QPI Fee)',
+                code: "await fetch('/api/nft/mint', {\n  method: 'POST',\n  headers: { 'Content-Type': 'application/json' },\n  body: JSON.stringify({ user_id: 'pi1qquantum0001', token_uri: 'https://quantum-pi.network/nft/3', priceQpi: 10 })\n});",
             },
         ],
         educationalResources: [
             {
-                title: 'Proof of Quantum Stake (PoQS) Consensus',
-                summary: 'Combines validator stake weight with QKD BB84 / Kyber-1024 finality proofs to produce blocks every 3 seconds.',
+                title: 'QPI — Smart Hybrid Stablecoin Architecture',
+                summary: '18-decimal hybrid asset backed by Pi Consensus, RWA (Gold, Kopi Farm, Real Estate), and Quantum Security with a hard 1 Trillion QPI cap and $314,159 fixed daily GCV.',
             },
             {
-                title: 'Post-Quantum Shield: Kyber-1024 & Dilithium-5',
-                summary: 'Lattice-based key encapsulation and signature schemes engineered to resist Shor and Grover quantum adversaries.',
+                title: 'Proof of Quantum Stake (PoQS) Consensus',
+                summary: 'Combines validator stake weight with Kyber-1024 + Dilithium-5 finality proofs to achieve 0.9s settlement at 12,450 TPS and 0.001 QPI fees.',
             },
             {
                 title: 'Holographic 3D NFT Standard & GLTF Fallback',
-                summary: 'Supports Three.js GLTFLoader meshes with automatic wireframe crystalline projection fallback when token URIs are metadata links.',
+                summary: 'NFTs are priced in QPI (0.01 QPI mint fee) with Three.js GLTFLoader meshes and automatic wireframe holographic projection fallback.',
             },
             {
-                title: 'Pi Coin ($314,159 GCV) Ecosystem Accounting',
-                summary: 'Fixed simulated Global Consensus Value used consistently across wallets, minting, blocks, and cross-chain bridge settlements.',
+                title: 'Cross-Chain QPI Bridge (1 QPI = 1 QPI Everywhere)',
+                summary: 'Seamless parity bridge connecting Quantum Pi, Ethereum, Solana, and BNB at 0.001 QPI fee with PENDING -> SUCCESS verification.',
             },
         ],
         smartContracts: [
-            { name: 'PiCoin.sol', category: 'Currency ($314,159 GCV)', description: 'Core Pi Coin ERC-20 compatible stable digital currency with role-based mint/burn.' },
-            { name: 'HolographicNFTMarketplace.sol', category: 'NFT & 3D', description: 'Holographic NFT minting, listing, and 3D URI registry.' },
+            { name: 'PiCoin.sol', category: 'QPI Currency ($314,159 FIXED)', description: 'Core QPI / Pi Coin ERC-20 compatible Smart Hybrid Stablecoin capped at 1 Trillion QPI.' },
+            { name: 'HolographicNFTMarketplace.sol', category: 'NFT & 3D (QPI Priced)', description: 'Holographic NFT minting (0.01 QPI fee), listing, and 3D URI registry.' },
             { name: 'Governance.sol', category: 'DAO', description: 'Decentralized proposal creation and community voting.' },
-            { name: 'QuantumResistantMultiSigWallet.sol', category: 'Quantum Security', description: 'Multi-signature treasury protection against quantum adversaries.' },
+            { name: 'QuantumResistantMultiSigWallet.sol', category: 'QPI Quantum Vault', description: 'Kyber-1024 + Dilithium-5 multi-signature treasury protection.' },
             { name: 'QuantumOracle.sol', category: 'Oracle', description: 'Decentralized off-chain & quantum random data oracle.' },
-            { name: 'CrossChain.sol', category: 'Interoperability', description: 'Cross-chain relay for Ethereum, Solana, BNB, and Stellar.' },
+            { name: 'CrossChain.sol', category: 'QPI Interoperability', description: '1 QPI = 1 QPI cross-chain relay for Ethereum, Solana, BNB, and Stellar.' },
             { name: 'DigitalConsciousness.sol', category: 'Research', description: 'Encrypted state persistence and temporal ledger experiments.' },
         ],
         apiEndpoints: [
             { method: 'GET', path: '/api/health', module: 'Core', description: 'Platform health, DB fallback & optional integration status' },
-            { method: 'GET', path: '/api/network/status', module: 'Mainnet Core', description: 'Live block height, 21,846 validators, 12,450 TPS, Shield & totals' },
+            { method: 'GET', path: '/api/qpi/status', module: 'QPI Main Coin', description: 'QPI coin metadata, 1T fixed supply, circulating, price ($314,159) & 18 decimals' },
+            { method: 'POST', path: '/api/qpi/mint', module: 'QPI Main Coin', description: 'Mint QPI to address (rejects if total supply exceeds 1 Trillion QPI)' },
+            { method: 'POST', path: '/api/qpi/transfer', module: 'QPI Main Coin', description: 'Transfer QPI between addresses with multi-sig support' },
+            { method: 'GET', path: '/api/qpi/balance/:address', module: 'QPI Main Coin', description: 'Inspect wallet QPI balance, USD valuation & transaction history' },
+            { method: 'GET', path: '/api/qpi/pay/catalog', module: 'QPI Everyday Pay', description: 'List testnet daily payment items (Pulsa, PLN, PDAM, Food, Coffee, Ojek)' },
+            { method: 'POST', path: '/api/qpi/pay', module: 'QPI Everyday Pay', description: 'Pay daily bills or merchant orders in QPI (TESTNET)' },
+            { method: 'GET', path: '/api/qpi/staking/:address', module: 'QPI Staking', description: 'Get staked QPI, accrued rewards, and 7d/90d/365d staking plans' },
+            { method: 'POST', path: '/api/qpi/stake', module: 'QPI Staking', description: 'Stake QPI in Flexi (12% APY), 90d (25% APY), or 365d (50% APY)' },
+            { method: 'POST', path: '/api/qpi/unstake', module: 'QPI Staking', description: 'Claim QPI staking rewards or unstake principal back to wallet' },
+            { method: 'GET', path: '/api/qpi/merchants', module: 'QPI Merchant', description: 'List registered QPI merchants & products' },
+            { method: 'POST', path: '/api/qpi/merchant', module: 'QPI Merchant', description: 'Register a new merchant storefront accepting QPI' },
+            { method: 'GET', path: '/api/network/status', module: 'Mainnet Core', description: 'Live block height, 21,846 validators, 12,450 TPS, Shield & QPI metrics' },
             { method: 'GET', path: '/api/network/blocks', module: 'Mainnet Core', description: 'Recent blocks and live transaction mempool' },
             { method: 'POST', path: '/api/network/blocks/produce', module: 'Mainnet Core', description: 'Produce next Proof of Quantum Stake block' },
             { method: 'POST', path: '/api/network/transaction', module: 'Mainnet Core', description: 'Submit transaction to Mainnet mempool' },
-            { method: 'GET', path: '/api/wallets', module: 'Wallet & Pi Coin', description: 'List managed wallets and USD ($314,159/Pi) valuations' },
-            { method: 'POST', path: '/api/wallet/create', module: 'Wallet & Pi Coin', description: 'Create standard or 2-of-3 multi-sig Pi wallet' },
-            { method: 'POST', path: '/api/wallet/import', module: 'Wallet & Pi Coin', description: 'Import existing Pi wallet by address or seed phrase' },
-            { method: 'GET', path: '/api/wallet/:address/balance', module: 'Wallet & Pi Coin', description: 'Check wallet Pi Coin balance, USD value, and history' },
-            { method: 'POST', path: '/api/coin/mint', module: 'Wallet & Pi Coin', description: 'Mint Pi Coin to a wallet address' },
-            { method: 'POST', path: '/api/coin/transfer', module: 'Wallet & Pi Coin', description: 'Transfer Pi Coin (supports multi-sig approval flow)' },
-            { method: 'GET', path: '/api/marketplace/nfts', module: 'NFT Marketplace', description: 'List all Holographic NFTs in the marketplace' },
-            { method: 'GET', path: '/api/nft/:nftId', module: 'NFT Marketplace', description: 'Get metadata & 3D Token URI for an NFT' },
-            { method: 'POST', path: '/api/nft/mint', module: 'NFT Marketplace', description: 'Mint a new Holographic NFT' },
+            { method: 'GET', path: '/api/wallets', module: 'Wallet & QPI', description: 'List managed QPI wallets and USD ($314,159/QPI) valuations' },
+            { method: 'POST', path: '/api/wallet/create', module: 'Wallet & QPI', description: 'Create standard or 2-of-3 multi-sig QPI wallet' },
+            { method: 'POST', path: '/api/wallet/import', module: 'Wallet & QPI', description: 'Import existing QPI wallet by address or seed phrase' },
+            { method: 'GET', path: '/api/wallet/:address/balance', module: 'Wallet & QPI', description: 'Legacy alias: Check wallet QPI balance, USD value, and history' },
+            { method: 'POST', path: '/api/coin/mint', module: 'Wallet & QPI', description: 'Legacy alias: Mint QPI / Pi Coin with 1 Trillion supply cap' },
+            { method: 'POST', path: '/api/coin/transfer', module: 'Wallet & QPI', description: 'Legacy alias: Transfer QPI / Pi Coin' },
+            { method: 'GET', path: '/api/marketplace/nfts', module: 'NFT Marketplace', description: 'List all Holographic NFTs priced in QPI' },
+            { method: 'GET', path: '/api/nft/:nftId', module: 'NFT Marketplace', description: 'Get metadata, QPI price & 3D Token URI for an NFT' },
+            { method: 'POST', path: '/api/nft/mint', module: 'NFT Marketplace', description: 'Mint a new Holographic NFT (0.01 QPI fee)' },
             { method: 'GET', path: '/api/marketplace/portal', module: 'NFT Marketplace', description: 'Portal summary & featured NFTs' },
             { method: 'GET', path: '/api/governance/proposals', module: 'Governance & DAO', description: 'List all DAO proposals and vote tallies' },
             { method: 'POST', path: '/api/governance/proposal', module: 'Governance & DAO', description: 'Create a new governance proposal' },
             { method: 'POST', path: '/api/governance/vote', module: 'Governance & DAO', description: 'Cast a YES/NO vote on a proposal' },
-            { method: 'GET', path: '/api/quantum/status', module: 'Quantum Security', description: 'Kyber-1024 + Dilithium-5 shield status, Threats Blocked & audit log' },
+            { method: 'GET', path: '/api/quantum/status', module: 'Quantum Security', description: 'Kyber-1024 + Dilithium-5 QPI Vault balance, Threats Blocked & audit log' },
             { method: 'POST', path: '/api/quantum/keypair', module: 'Quantum Security', description: 'Generate Kyber-1024 + Dilithium-5 quantum wallet bundle' },
-            { method: 'POST', path: '/api/quantum/encrypt', module: 'Quantum Security', description: 'Encrypt message with Kyber-1024 + QKD-AES-256-GCM' },
+            { method: 'POST', path: '/api/quantum/encrypt', module: 'Quantum Security', description: 'Encrypt QPI payload with Kyber-1024 + QKD-AES-256-GCM' },
             { method: 'POST', path: '/api/quantum/decrypt', module: 'Quantum Security', description: 'Decrypt & verify quantum ciphertext' },
             { method: 'POST', path: '/api/quantum/threat-scan', module: 'Quantum Security', description: 'Run threat & anomaly detection scan' },
             { method: 'POST', path: '/api/auth/token', module: 'Security Auth', description: 'Issue JWT session token for wallet address' },
-            { method: 'GET', path: '/api/bridge/status', module: 'Bridge', description: 'Cross-chain bridge health & Quantum Pi/Ethereum/Solana/BNB history' },
-            { method: 'POST', path: '/api/bridge/transfer', module: 'Bridge', description: 'Execute cross-chain Pi Coin transfer (PENDING -> SUCCESS)' },
-            { method: 'GET', path: '/api/ecosystem/overview', module: 'Developer Portal', description: 'SDK docs, educational guides, updates, contracts & API catalog' },
+            { method: 'GET', path: '/api/bridge/status', module: 'QPI Bridge', description: 'Cross-chain QPI bridge parity (1 QPI = 1 QPI) & 0.001 QPI fee status' },
+            { method: 'POST', path: '/api/bridge/transfer', module: 'QPI Bridge', description: 'Bridge QPI across Quantum Pi, Ethereum, Solana & BNB' },
+            { method: 'GET', path: '/api/ecosystem/overview', module: 'Developer Portal', description: 'QPI Tokenomics, SDK docs, educational guides & API catalog' },
             { method: 'POST', path: '/api/ecosystem/feedback', module: 'Developer Portal', description: 'Submit community feedback' },
         ],
     });

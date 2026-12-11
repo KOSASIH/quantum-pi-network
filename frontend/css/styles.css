@@ -76,6 +76,158 @@ body {
     white-space: nowrap;
     flex-shrink: 0;
     letter-spacing: -0.01em;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.55rem;
+}
+
+.qpi-logo,
+.qpi-logo-lg {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'Outfit', sans-serif;
+    font-weight: 700;
+    color: #03111f;
+    background: linear-gradient(135deg, #38bdf8, #00d4ff);
+    border-radius: 8px;
+    box-shadow: 0 0 14px rgba(0, 212, 255, 0.35);
+    flex-shrink: 0;
+}
+
+.qpi-logo {
+    width: 30px;
+    height: 30px;
+    font-size: 0.85rem;
+}
+
+.qpi-logo-lg {
+    width: 48px;
+    height: 48px;
+    font-size: 1.25rem;
+    border-radius: 12px;
+}
+
+.qpi-inline-brand {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    margin-bottom: 0.45rem;
+}
+
+.qpi-inline-brand h1 {
+    margin-bottom: 0;
+}
+
+.qpi-hero-card {
+    background: var(--bg-surface);
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-lg);
+    padding: 1.6rem 1.75rem;
+    margin-bottom: 1.5rem;
+    box-shadow: 0 0 36px rgba(0, 212, 255, 0.12);
+}
+
+.qpi-card-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 1.25rem;
+    flex-wrap: wrap;
+    margin-bottom: 1.25rem;
+}
+
+.qpi-title-group {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+}
+
+.qpi-card-heading {
+    margin-bottom: 0.2rem;
+    font-size: 1.4rem;
+}
+
+.qpi-action-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.65rem;
+}
+
+.qpi-stats-grid {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 0.9rem;
+    margin-bottom: 1.15rem;
+}
+
+.qpi-stat {
+    background: var(--bg-surface-alt);
+    border: 1px solid var(--border-hairline);
+    border-radius: var(--radius-md);
+    padding: 0.85rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+}
+
+.supply-bar-wrap {
+    display: flex;
+    flex-direction: column;
+    gap: 0.45rem;
+}
+
+.supply-bar-labels {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0.75rem;
+    font-size: 0.84rem;
+    color: var(--text-secondary);
+    flex-wrap: wrap;
+}
+
+.pillars-grid {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 1rem;
+}
+
+.pillar-card {
+    background: var(--bg-surface-alt);
+    border: 1px solid var(--border-hairline);
+    border-radius: var(--radius-md);
+    padding: 1rem;
+}
+
+.pillar-card p {
+    font-size: 0.86rem;
+    color: var(--text-secondary);
+}
+
+.tokenomics-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 0.95rem;
+}
+
+.tokenomics-row {
+    background: var(--bg-surface-alt);
+    border: 1px solid var(--border-hairline);
+    border-radius: var(--radius-md);
+    padding: 0.9rem 1rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.45rem;
+}
+
+.tokenomics-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0.75rem;
+    flex-wrap: wrap;
+    font-size: 0.92rem;
 }
 
 .nav-links {
@@ -792,9 +944,211 @@ th.num {
     flex-wrap: wrap;
 }
 
+/* v2.2 QPI Everyday Pay, Staking, Merchant & QR Box */
+.pay-wallet-badge {
+    background: var(--bg-surface-alt);
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-md);
+    padding: 0.7rem 1rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.15rem;
+    text-align: right;
+}
+
+.pay-cards-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 1rem;
+}
+
+.pay-card,
+.staking-plan-card,
+.merchant-card {
+    background: var(--bg-surface-alt);
+    border: 1px solid var(--border-hairline);
+    border-radius: var(--radius-md);
+    padding: 1.1rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.55rem;
+    transition: border-color 160ms ease;
+}
+
+.pay-card:hover,
+.staking-plan-card:hover,
+.merchant-card:hover {
+    border-color: var(--accent-cyan);
+}
+
+.pay-card-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 0.5rem;
+}
+
+.pay-card-footer {
+    margin-top: auto;
+    padding-top: 0.45rem;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0.75rem;
+}
+
+.staking-summary-bar {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 1rem;
+}
+
+.staking-stat {
+    background: var(--bg-surface-alt);
+    border: 1px solid var(--border-hairline);
+    border-radius: var(--radius-md);
+    padding: 0.9rem 1rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+}
+
+.staking-plans-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 1rem;
+}
+
+.staking-plan-meta {
+    font-size: 0.84rem;
+    color: var(--text-secondary);
+}
+
+.staking-inline-form {
+    margin-top: auto;
+    display: flex;
+    gap: 0.55rem;
+    align-items: center;
+}
+
+.staking-inline-form input {
+    min-width: 0;
+}
+
+.merchant-form {
+    display: grid;
+    grid-template-columns: 1.2fr 1.2fr 1fr auto;
+    gap: 0.85rem;
+    align-items: end;
+}
+
+.merchant-submit-wrap {
+    justify-content: flex-end;
+}
+
+.merchant-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(270px, 1fr));
+    gap: 1rem;
+}
+
+.qr-sim-box {
+    margin-top: 0.95rem;
+    padding: 1rem;
+    background: rgba(2, 132, 199, 0.08);
+    border: 2px dashed var(--border-strong);
+    border-radius: var(--radius-md);
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    flex-wrap: wrap;
+}
+
+.qr-matrix {
+    width: 68px;
+    height: 68px;
+    padding: 6px;
+    background: #f8fafc;
+    border: 2px solid var(--accent-cyan);
+    border-radius: 6px;
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 2px;
+    flex-shrink: 0;
+}
+
+.qr-matrix span {
+    background: #03111f;
+    border-radius: 1px;
+}
+
+.qr-matrix span:nth-child(2n),
+.qr-matrix span:nth-child(7),
+.qr-matrix span:nth-child(13),
+.qr-matrix span:nth-child(19) {
+    background: transparent;
+}
+
+.qr-matrix span:nth-child(1),
+.qr-matrix span:nth-child(5),
+.qr-matrix span:nth-child(21),
+.qr-matrix span:nth-child(25),
+.qr-matrix span:nth-child(13) {
+    background: #03111f;
+}
+
+.qr-meta {
+    flex: 1 1 200px;
+    display: flex;
+    flex-direction: column;
+    gap: 0.2rem;
+}
+
+.qr-address-line {
+    font-size: 0.88rem;
+    color: var(--accent-cyan);
+    word-break: break-all;
+}
+
+.toast-banner {
+    position: fixed;
+    right: 1.5rem;
+    bottom: 1.5rem;
+    z-index: 60;
+    background: #071326;
+    color: var(--text-primary);
+    border: 1px solid var(--accent-cyan);
+    box-shadow: 0 0 28px rgba(0, 212, 255, 0.35);
+    border-radius: var(--radius-md);
+    padding: 0.85rem 1.15rem;
+    font-size: 0.92rem;
+    font-weight: 600;
+    max-width: min(420px, 90vw);
+}
+
+.toast-banner.error {
+    border-color: var(--status-err);
+    color: #fecaca;
+}
+
+@media (max-width: 1100px) {
+    .qpi-stats-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+    .pillars-grid,
+    .pay-cards-grid,
+    .staking-plans-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .merchant-form {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
 @media (max-width: 980px) {
     .kpi-grid,
-    .command-grid {
+    .command-grid,
+    .staking-summary-bar {
         grid-template-columns: repeat(2, minmax(0, 1fr));
     }
     .split-grid {
@@ -804,8 +1158,10 @@ th.num {
         flex-direction: column;
         align-items: flex-start;
     }
-    .valuation-card {
+    .valuation-card,
+    .pay-wallet-badge {
         width: 100%;
+        text-align: left;
     }
 }
 
@@ -831,7 +1187,21 @@ th.num {
     }
     .field-row,
     .kpi-grid,
-    .command-grid {
+    .command-grid,
+    .pillars-grid,
+    .pay-cards-grid,
+    .staking-plans-grid,
+    .staking-summary-bar,
+    .merchant-form {
+        grid-template-columns: 1fr;
+    }
+    .qpi-stats-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 480px) {
+    .qpi-stats-grid {
         grid-template-columns: 1fr;
     }
 }

@@ -1,13 +1,21 @@
-// Quantum Pi Network v2.0 — Parent Command Center & 7-Module Holographic Client
+// Quantum Pi Network v2.2 — QPI Main Coin, Pay, Staking, Merchant & Parent Command Center Client
 
 const PI_VALUE_USD = 314159;
+const MAX_QPI_SUPPLY = 1000000000000;
 
 const appState = {
     activeModule: 'dashboard',
     autoBlocksEnabled: true,
     blockTimerId: null,
+    stakingTimerId: null,
+    toastTimerId: null,
     selectedWalletAddress: 'pi1qquantum0001',
     connectedSessionAddress: null,
+    staking: {
+        stakedQpi: 0,
+        rewardsQpi: 0,
+        balance: 100,
+    },
     telemetry: {
         blockHeight: 1048576,
         validatorsOnline: 21846,
@@ -19,6 +27,7 @@ const appState = {
         quantumShield: 'ACTIVE - Kyber-1024 + Dilithium-5',
         threatsBlocked: 1247,
         mempoolCount: 0,
+        qpiVaultBalance: 100,
     },
 };
 
@@ -30,6 +39,13 @@ function formatNumber(val) {
     return Number(val || 0).toLocaleString('en-US');
 }
 
+function formatQpi(val, decimals = 6) {
+    return Number(Number(val || 0).toFixed(decimals)).toLocaleString('en-US', {
+        minimumFractionDigits: 0,
+        maximumFractionDigits: decimals,
+    });
+}
+
 function shortHash(str) {
     if (!str) return '-';
     const s = String(str);
@@ -38,6 +54,18 @@ function shortHash(str) {
 
 function extractApiError(err, fallback = 'Request failed. Please try again.') {
     return (err && err.response && err.response.data && err.response.data.error) || (err && err.message) || fallback;
+}
+
+function showToast(text, isError = false) {
+    const toast = document.getElementById('qpiToastBanner');
+    if (!toast || !text) return;
+    toast.textContent = text;
+    toast.classList.toggle('error', Boolean(isError));
+    toast.classList.remove('hidden');
+    if (appState.toastTimerId) clearTimeout(appState.toastTimerId);
+    appState.toastTimerId = window.setTimeout(() => {
+        toast.classList.add('hidden');
+    }, 3600);
 }
 
 function setFeedback(el, text, isError = false) {
@@ -55,6 +83,10 @@ function clearElement(el) {
 function renderCommandMetrics(partial) {
     Object.assign(appState.telemetry, partial || {});
     const t = appState.telemetry;
+    const circulating = Number(t.totalPiMinted || 1350000);
+    const marketCap = circulating * PI_VALUE_USD;
+    const supplyPct = ((circulating / MAX_QPI_SUPPLY) * 100).toFixed(6);
+    const visualBarPct = Math.max(Math.min((circulating / MAX_QPI_SUPPLY) * 100, 100), 2);
 
     const elBlock = document.getElementById('kpiBlockHeight');
     const elVal = document.getElementById('kpiValidators');
@@ -68,19 +100,36 @@ function renderCommandMetrics(partial) {
     const elShieldBanner = document.getElementById('kpiShieldBanner');
     const elGovBadge = document.getElementById('govTotalProposalsBadge');
     const elThreats = document.getElementById('secThreatsBlocked');
+    const elVaultBal = document.getElementById('secVaultBalance');
+    const elVaultUsd = document.getElementById('secVaultUsd');
+
+    // QPI Main Coin Top Card Elements
+    const elQpiCirc = document.getElementById('qpiCardCirculating');
+    const elQpiHolders = document.getElementById('qpiCardHolders');
+    const elQpiMcap = document.getElementById('qpiCardMarketCap');
+    const elQpiPct = document.getElementById('qpiSupplyPercentLabel');
+    const elQpiBar = document.getElementById('qpiSupplyProgressBar');
 
     if (elBlock) elBlock.textContent = formatNumber(t.blockHeight);
     if (elVal) elVal.textContent = `${formatNumber(t.validatorsOnline)} Online`;
     if (elTps) elTps.textContent = formatNumber(t.tps);
     if (elMempool) elMempool.textContent = formatNumber(t.mempoolCount);
     if (elStatus) elStatus.textContent = `${t.networkStatus || 'LIVE'} 🟢`;
-    if (elMinted) elMinted.textContent = `${formatNumber(t.totalPiMinted)} Pi`;
+    if (elMinted) elMinted.textContent = `${formatNumber(circulating)} QPI`;
     if (elNfts) elNfts.textContent = formatNumber(t.totalNfts);
     if (elProps) elProps.textContent = formatNumber(t.totalProposals);
     if (elGovBadge) elGovBadge.textContent = formatNumber(t.totalProposals);
     if (elShield) elShield.textContent = t.quantumShield;
     if (elShieldBanner) elShieldBanner.textContent = t.quantumShield;
     if (elThreats) elThreats.textContent = formatNumber(t.threatsBlocked);
+    if (elVaultBal) elVaultBal.textContent = `${formatNumber(t.qpiVaultBalance)} QPI`;
+    if (elVaultUsd) elVaultUsd.textContent = `${formatUsd(Number(t.qpiVaultBalance || 0) * PI_VALUE_USD)} USD`;
+
+    if (elQpiCirc) elQpiCirc.textContent = `${formatNumber(circulating)} QPI`;
+    if (elQpiHolders) elQpiHolders.textContent = formatNumber(t.validatorsOnline);
+    if (elQpiMcap) elQpiMcap.textContent = formatUsd(marketCap);
+    if (elQpiPct) elQpiPct.textContent = `${supplyPct}% Circulating (${formatNumber(circulating)} / 1 Trillion QPI)`;
+    if (elQpiBar) elQpiBar.style.width = `${visualBarPct}%`;
 }
 
 function buildTable(headers, rows) {
@@ -354,21 +403,23 @@ if (connectWalletBtn) {
 async function loadNetworkData() {
     const dashStatusEl = document.getElementById('dashboardActionStatus');
     try {
-        const [statusRes, blocksRes, healthRes] = await Promise.all([
+        const [statusRes, blocksRes, healthRes, qpiRes] = await Promise.all([
             axios.get('/api/network/status'),
             axios.get('/api/network/blocks'),
             axios.get('/api/health'),
+            axios.get('/api/qpi/status'),
         ]);
         const s = statusRes.data;
         const b = blocksRes.data;
         const h = healthRes.data;
+        const q = qpiRes.data;
 
         renderCommandMetrics({
             blockHeight: s.blockHeight,
             validatorsOnline: s.validatorsOnline || s.validatorsCount || 21846,
             tps: s.tps || 12450,
             networkStatus: s.networkStatus || 'LIVE',
-            totalPiMinted: s.totalPiMinted || 1350000,
+            totalPiMinted: q.circulating || s.totalPiMinted || 1350000,
             totalNfts: s.totalNfts || 1247,
             totalProposals: s.totalProposals || 48,
             quantumShield: s.quantumShield || 'ACTIVE - Kyber-1024 + Dilithium-5',
@@ -411,7 +462,7 @@ async function loadNetworkData() {
                     [
                         { label: 'ID', mono: true },
                         { label: 'Validator Node' },
-                        { label: 'Stake (Pi)', numeric: true, mono: true },
+                        { label: 'Stake (QPI)', numeric: true, mono: true },
                         { label: 'QKD State' },
                     ],
                     (s.validators || []).map((v) => [v.id, v.name, formatNumber(v.stakePi), v.qkdStatus])
@@ -427,7 +478,7 @@ async function loadNetworkData() {
                     [
                         { label: 'From', mono: true },
                         { label: 'To', mono: true },
-                        { label: 'Amount (Pi)', numeric: true, mono: true },
+                        { label: 'Amount (QPI)', numeric: true, mono: true },
                         { label: 'Status' },
                     ],
                     (b.mempool || []).map((tx) => [
@@ -452,7 +503,7 @@ function startAutoBlockTicker() {
             await axios.post('/api/network/blocks/produce');
             await loadNetworkData();
         } catch {
-            // Keep UI alive even if a background poll misses a cycle
+            // Keep UI responsive across transient pauses
         }
     }, 3000);
 }
@@ -490,7 +541,7 @@ document.getElementById('refreshNetworkBtn').addEventListener('click', async (e)
     btn.textContent = 'Refreshing...';
     try {
         await loadNetworkData();
-        setFeedback(statusEl, 'Parent Command Center telemetry synced.');
+        setFeedback(statusEl, 'QPI Main Coin & Parent Command Center telemetry synced.');
     } catch (err) {
         setFeedback(statusEl, extractApiError(err), true);
     } finally {
@@ -510,6 +561,7 @@ document.getElementById('networkTxForm').addEventListener('submit', async (e) =>
             from: document.getElementById('netTxFrom').value,
             to: document.getElementById('netTxTo').value,
             amount: Number(document.getElementById('netTxAmount').value),
+            asset: 'QPI',
             memo: document.getElementById('netTxMemo').value,
         });
         setFeedback(statusEl, `${res.data.message} Hash: ${shortHash(res.data.transaction.hash)}`);
@@ -518,11 +570,11 @@ document.getElementById('networkTxForm').addEventListener('submit', async (e) =>
         setFeedback(statusEl, extractApiError(err), true);
     } finally {
         btn.disabled = false;
-        btn.textContent = 'Submit to Mempool';
+        btn.textContent = 'Submit QPI Tx to Mempool';
     }
 });
 
-// === MODULE 2: PI COIN WALLET ===
+// === MODULE 2: QPI WALLET & MINT ===
 async function loadWalletList() {
     const res = await axios.get('/api/wallets');
     const select = document.getElementById('managedWalletsSelect');
@@ -530,40 +582,57 @@ async function loadWalletList() {
     res.data.forEach((w) => {
         const opt = document.createElement('option');
         opt.value = w.address;
-        opt.textContent = `${w.label} (${w.address}) — ${w.balance} Pi ($${formatNumber(w.balance * PI_VALUE_USD)})`;
+        opt.textContent = `${w.label} (${w.address}) — ${w.balance} QPI ($${formatNumber(w.balance * PI_VALUE_USD)})`;
         if (w.address === appState.selectedWalletAddress) opt.selected = true;
         select.appendChild(opt);
     });
 }
 
+function syncActiveWalletDisplay(address, balance) {
+    const numBal = Number(balance || 0);
+    appState.staking.balance = numBal;
+    const elPayAddr = document.getElementById('payWalletAddressLabel');
+    const elPayBal = document.getElementById('payWalletBalanceValue');
+    const elPayUsd = document.getElementById('payWalletUsdValue');
+    const elStkBal = document.getElementById('stakingWalletBalance');
+    const elQrAddr = document.getElementById('walletQrAddress');
+
+    if (elPayAddr) elPayAddr.textContent = address;
+    if (elPayBal) elPayBal.textContent = `${formatQpi(numBal)} QPI`;
+    if (elPayUsd) elPayUsd.textContent = `${formatUsd(numBal * PI_VALUE_USD)} USD`;
+    if (elStkBal) elStkBal.textContent = `${formatQpi(numBal)} QPI`;
+    if (elQrAddr) elQrAddr.textContent = address;
+}
+
 async function inspectWallet(address) {
     appState.selectedWalletAddress = address;
     document.getElementById('walletLookupInput').value = address;
-    const res = await axios.get(`/api/wallet/${encodeURIComponent(address)}/balance`);
+    const res = await axios.get(`/api/qpi/balance/${encodeURIComponent(address)}`);
     const data = res.data;
 
     document.getElementById('activeWalletAddress').textContent = data.address;
-    document.getElementById('activeWalletMeta').textContent = `${data.label} · Policy: ${data.type === 'multisig' ? `${data.threshold}-of-${data.signers.length} Multi-Sig` : 'Single-Sig'} · 1 Pi = $314,159`;
-    document.getElementById('activeWalletBalance').textContent = `${data.balance} Pi Coin`;
+    document.getElementById('activeWalletMeta').textContent = `${data.label} · Policy: ${data.type === 'multisig' ? `${data.threshold}-of-${data.signers.length} Multi-Sig` : 'Single-Sig'} · 1 QPI = $314,159 FIXED`;
+    document.getElementById('activeWalletBalance').textContent = `${formatQpi(data.balance)} QPI`;
     document.getElementById('activeWalletUsd').textContent = `${formatUsd(data.valueUsd)} USD`;
+    syncActiveWalletDisplay(data.address, data.balance);
 
     const historyMount = document.getElementById('walletHistoryList');
     clearElement(historyMount);
     historyMount.appendChild(
         buildTable(
             [
-                { label: 'Type' },
-                { label: 'From', mono: true },
-                { label: 'To', mono: true },
-                { label: 'Amount (Pi)', numeric: true, mono: true },
-                { label: 'USD Value ($314,159/Pi)', numeric: true, mono: true },
+                { label: 'Action' },
+                { label: 'From / Detail', mono: true },
+                { label: 'To / Item', mono: true },
+                { label: 'Amount (QPI)', numeric: true, mono: true },
+                { label: 'USD Value ($314,159/QPI)', numeric: true, mono: true },
                 { label: 'Status' },
             ],
             (data.history || []).map((tx) => [
-                tx.type.toUpperCase(),
+                String(tx.displayType || tx.type || 'QPI').toUpperCase(),
                 shortHash(tx.from),
-                shortHash(tx.to),
-                tx.amount,
+                tx.itemName ? tx.itemName : shortHash(tx.to),
+                `${formatQpi(tx.amount)} QPI`,
                 formatUsd(tx.valueUsd),
                 tx.status,
             ])
@@ -577,12 +646,13 @@ async function loadWalletModule() {
         await loadWalletList();
         await inspectWallet(appState.selectedWalletAddress);
     } catch (err) {
-        setFeedback(statusEl, extractApiError(err, 'Failed to load wallet data.'), true);
+        setFeedback(statusEl, extractApiError(err, 'Failed to load QPI wallet data.'), true);
     }
 }
 
 document.getElementById('managedWalletsSelect').addEventListener('change', (e) => {
     inspectWallet(e.target.value);
+    loadStakingSection();
 });
 
 document.getElementById('copyReceiveAddressBtn').addEventListener('click', async () => {
@@ -592,9 +662,11 @@ document.getElementById('copyReceiveAddressBtn').addEventListener('click', async
         if (navigator.clipboard && navigator.clipboard.writeText) {
             await navigator.clipboard.writeText(addr);
         }
-        setFeedback(statusEl, `Copied receive address: ${addr}`);
+        setFeedback(statusEl, `Copied! ✅ (${addr})`);
+        showToast('Copied! ✅');
     } catch {
-        setFeedback(statusEl, `Active receive address ready: ${addr}`);
+        setFeedback(statusEl, `Copied! ✅ (${addr})`);
+        showToast('Copied! ✅');
     }
 });
 
@@ -607,12 +679,12 @@ document.getElementById('walletLookupForm').addEventListener('submit', async (e)
     btn.textContent = 'Checking...';
     try {
         await inspectWallet(addr);
-        setFeedback(statusEl, `Loaded balance for ${addr} (1 Pi = $314,159).`);
+        setFeedback(statusEl, `Loaded QPI balance for ${addr} (1 QPI = $314,159 FIXED).`);
     } catch (err) {
         setFeedback(statusEl, extractApiError(err), true);
     } finally {
         btn.disabled = false;
-        btn.textContent = 'Check Balance';
+        btn.textContent = 'Check QPI Balance';
     }
 });
 
@@ -630,12 +702,12 @@ document.getElementById('createWalletForm').addEventListener('submit', async (e)
         appState.selectedWalletAddress = res.data.address;
         document.getElementById('newWalletLabel').value = '';
         await loadWalletModule();
-        setFeedback(statusEl, `Created wallet ${res.data.address}.`);
+        setFeedback(statusEl, `Created QPI wallet ${res.data.address}.`);
     } catch (err) {
         setFeedback(statusEl, extractApiError(err), true);
     } finally {
         btn.disabled = false;
-        btn.textContent = 'Create Wallet';
+        btn.textContent = 'Create QPI Wallet';
     }
 });
 
@@ -652,7 +724,7 @@ document.getElementById('importWalletForm').addEventListener('submit', async (e)
         appState.selectedWalletAddress = res.data.address;
         document.getElementById('importSeedInput').value = '';
         await loadWalletModule();
-        setFeedback(statusEl, `Imported wallet ${res.data.address}.`);
+        setFeedback(statusEl, `Imported QPI wallet ${res.data.address}.`);
     } catch (err) {
         setFeedback(statusEl, extractApiError(err), true);
     } finally {
@@ -666,10 +738,10 @@ document.getElementById('mintCoinForm').addEventListener('submit', async (e) => 
     const btn = document.getElementById('mintCoinBtn');
     const statusEl = document.getElementById('coinTxStatus');
     btn.disabled = true;
-    btn.textContent = 'Minting...';
+    btn.textContent = 'Minting QPI...';
     try {
-        const res = await axios.post('/api/coin/mint', {
-            address: document.getElementById('mintCoinAddress').value,
+        const res = await axios.post('/api/qpi/mint', {
+            to: document.getElementById('mintCoinAddress').value,
             amount: Number(document.getElementById('mintCoinAmount').value),
         });
         setFeedback(statusEl, res.data.message);
@@ -682,7 +754,7 @@ document.getElementById('mintCoinForm').addEventListener('submit', async (e) => 
         setFeedback(statusEl, extractApiError(err), true);
     } finally {
         btn.disabled = false;
-        btn.textContent = 'Mint Pi Coin';
+        btn.textContent = 'Mint QPI';
     }
 });
 
@@ -692,9 +764,9 @@ document.getElementById('transferCoinForm').addEventListener('submit', async (e)
     const statusEl = document.getElementById('coinTxStatus');
     const multisigBox = document.getElementById('multisigPrompt');
     btn.disabled = true;
-    btn.textContent = 'Sending...';
+    btn.textContent = 'Sending QPI...';
     try {
-        const res = await axios.post('/api/coin/transfer', {
+        const res = await axios.post('/api/qpi/transfer', {
             from: document.getElementById('transferFrom').value,
             to: document.getElementById('transferTo').value,
             amount: Number(document.getElementById('transferAmount').value),
@@ -733,11 +805,11 @@ document.getElementById('transferCoinForm').addEventListener('submit', async (e)
         setFeedback(statusEl, extractApiError(err), true);
     } finally {
         btn.disabled = false;
-        btn.textContent = 'Send Pi Coin';
+        btn.textContent = 'Send QPI';
     }
 });
 
-// === MODULE 3: HOLOGRAPHIC NFT MARKETPLACE & 3D VIEWER ===
+// === MODULE 3: HOLOGRAPHIC NFT MARKETPLACE (PRICED IN QPI) & 3D VIEWER ===
 async function fetchNFTs() {
     try {
         const response = await axios.get('/api/marketplace/nfts');
@@ -748,11 +820,18 @@ async function fetchNFTs() {
             const item = document.createElement('article');
             item.className = 'nft-item';
 
+            const priceQpi = Number(nft.priceQpi || 10);
+            const priceUsd = Number(nft.priceUsd || priceQpi * PI_VALUE_USD);
+
             const title = document.createElement('h3');
             title.textContent = `NFT ID: ${nft.id}`;
 
             const nameLine = document.createElement('p');
             nameLine.textContent = nft.name || `Quantum Holo Artifact #${nft.id}`;
+
+            const priceLine = document.createElement('p');
+            priceLine.className = 'mono accent-text';
+            priceLine.textContent = `Price: ${formatNumber(priceQpi)} QPI (${formatUsd(priceUsd)})`;
 
             const ownerLine = document.createElement('p');
             ownerLine.className = 'mono';
@@ -770,6 +849,7 @@ async function fetchNFTs() {
 
             item.appendChild(title);
             item.appendChild(nameLine);
+            item.appendChild(priceLine);
             item.appendChild(ownerLine);
             item.appendChild(uriLine);
             item.appendChild(viewBtn);
@@ -787,17 +867,19 @@ document.getElementById('mintForm').addEventListener('submit', async (event) => 
     const resultEl = document.getElementById('mintResult');
     const tokenURI = document.getElementById('tokenURI').value;
     const name = document.getElementById('nftName').value;
+    const priceQpi = Number(document.getElementById('nftPriceQpi').value) || 10;
     const owner = document.getElementById('nftOwner').value || 'pi1qquantum0001';
 
     btn.disabled = true;
-    btn.textContent = 'Minting...';
+    btn.textContent = 'Minting (0.01 QPI)...';
     try {
         const response = await axios.post('/api/nft/mint', {
             user_id: owner,
             token_uri: tokenURI,
             name,
+            priceQpi,
         });
-        setFeedback(resultEl, response.data.message);
+        setFeedback(resultEl, `${response.data.message} Price: ${priceQpi} QPI · Mint Fee: 0.01 QPI`);
         document.getElementById('tokenURI').value = '';
         document.getElementById('nftName').value = '';
         await fetchNFTs();
@@ -806,7 +888,7 @@ document.getElementById('mintForm').addEventListener('submit', async (event) => 
         setFeedback(resultEl, extractApiError(error, 'Failed to mint NFT'), true);
     } finally {
         btn.disabled = false;
-        btn.textContent = 'Mint NFT';
+        btn.textContent = 'Mint NFT (Fee: 0.01 QPI)';
     }
 });
 
@@ -884,9 +966,10 @@ async function viewNFT(nftId) {
     try {
         const response = await axios.get(`/api/nft/${nftId}`);
         const nft = response.data;
+        const priceQpi = Number(nft.priceQpi || 10);
 
         viewerTitle.textContent = nft.name || `NFT #${nft.id}`;
-        viewerMeta.textContent = `ID #${nft.id} · Owner: ${nft.owner} · URI: ${nft.token_uri}`;
+        viewerMeta.textContent = `ID #${nft.id} · Price: ${priceQpi} QPI (${formatUsd(priceQpi * PI_VALUE_USD)}) · Owner: ${nft.owner} · URI: ${nft.token_uri}`;
         viewerModal.classList.remove('hidden');
 
         disposeViewer();
@@ -1142,7 +1225,7 @@ document.getElementById('proposalForm').addEventListener('submit', async (e) => 
     }
 });
 
-// === MODULE 5: QUANTUM SECURITY ===
+// === MODULE 5: QUANTUM SECURITY & QPI VAULT ===
 async function loadQuantumStatus() {
     try {
         const res = await axios.get('/api/quantum/status');
@@ -1151,13 +1234,14 @@ async function loadQuantumStatus() {
         renderCommandMetrics({
             quantumShield: data.quantumShield || data.quantumLayer || 'ACTIVE - Kyber-1024 + Dilithium-5',
             threatsBlocked: data.threatsBlocked || 1247,
+            qpiVaultBalance: (data.qpiVault && data.qpiVault.qpiVaultBalance) || 100,
         });
 
         const summary = document.getElementById('securitySummary');
         clearElement(summary);
         [
-            `Shield: ${data.quantumShield || data.quantumLayer}`,
-            `Provider: ${data.quantumApiProvider}`,
+            `QPI Vault Shield: ${data.quantumShield || data.quantumLayer}`,
+            `Vault Balance: ${formatNumber((data.qpiVault && data.qpiVault.qpiVaultBalance) || 100)} QPI`,
             `Multi-Sig: ${data.multisigPolicy}`,
             `Threats Blocked: ${formatNumber(data.threatsBlocked || 1247)}`,
         ].forEach((text) => {
@@ -1180,7 +1264,7 @@ async function loadQuantumStatus() {
             )
         );
     } catch (err) {
-        console.error('Failed to load quantum status:', err);
+        console.error('Failed to load QPI Vault security status:', err);
     }
 }
 
@@ -1252,7 +1336,7 @@ document.getElementById('quantumEncryptForm').addEventListener('submit', async (
     const hashValue = document.getElementById('quantumHashValue');
     const decBox = document.getElementById('quantumDecryptedBox');
     btn.disabled = true;
-    btn.textContent = 'Encrypting...';
+    btn.textContent = 'Encrypting QPI Tx...';
     try {
         const res = await axios.post('/api/quantum/encrypt', {
             message: document.getElementById('quantumPlaintext').value,
@@ -1265,13 +1349,13 @@ document.getElementById('quantumEncryptForm').addEventListener('submit', async (
         hashValue.textContent = res.data.hash || res.data.latticeCommitment;
         hashBox.classList.remove('hidden');
         decBox.classList.add('hidden');
-        setFeedback(statusEl, `Encrypted with ${res.data.algorithm}.`);
+        setFeedback(statusEl, `Encrypted QPI payload with ${res.data.algorithm}.`);
         await loadQuantumStatus();
     } catch (err) {
         setFeedback(statusEl, extractApiError(err), true);
     } finally {
         btn.disabled = false;
-        btn.textContent = 'Encrypt Message';
+        btn.textContent = 'Encrypt QPI Transaction';
     }
 });
 
@@ -1292,14 +1376,14 @@ document.getElementById('quantumDecryptForm').addEventListener('submit', async (
         });
         decVal.textContent = res.data.plaintext;
         decBox.classList.remove('hidden');
-        setFeedback(statusEl, `Verified original payload restored (${res.data.algorithm}).`);
+        setFeedback(statusEl, `Verified original QPI transaction restored (${res.data.algorithm}).`);
         await loadQuantumStatus();
     } catch (err) {
         decBox.classList.add('hidden');
         setFeedback(statusEl, extractApiError(err), true);
     } finally {
         btn.disabled = false;
-        btn.textContent = 'Decrypt & Show Original';
+        btn.textContent = 'Decrypt & Show Original QPI Tx';
     }
 });
 
@@ -1320,7 +1404,7 @@ document.getElementById('runThreatScanBtn').addEventListener('click', async (e) 
     }
 });
 
-// === MODULE 6: INTEROPERABILITY & CROSS-CHAIN BRIDGE ===
+// === MODULE 6: QPI CROSS-CHAIN BRIDGE ===
 async function loadBridgeStatus() {
     const statusEl = document.getElementById('bridgeStatusMsg');
     try {
@@ -1330,9 +1414,10 @@ async function loadBridgeStatus() {
         const metrics = document.getElementById('bridgeMetrics');
         clearElement(metrics);
         [
-            `Bridge State: ${data.status}`,
-            `Relayers Online: ${data.relayersOnline}`,
-            `Total Bridged: ${data.totalBridgedPi} Pi (${formatUsd(data.totalBridgedUsd)})`,
+            `Parity: ${data.parityRule || '1 QPI = 1 QPI on all chains'}`,
+            `Bridge Fee: ${data.feeQpi || 0.001} QPI`,
+            `Relayers: ${data.relayersOnline} Online`,
+            `Total Bridged: ${data.totalBridgedQpi || data.totalBridgedPi} QPI (${formatUsd(data.totalBridgedUsd)})`,
         ].forEach((text) => {
             const span = document.createElement('span');
             span.className = 'mono';
@@ -1347,21 +1432,23 @@ async function loadBridgeStatus() {
                 [
                     { label: 'ID', mono: true },
                     { label: 'Route' },
-                    { label: 'Amount', numeric: true, mono: true },
-                    { label: 'USD Value ($314,159/Pi)', numeric: true, mono: true },
+                    { label: 'Amount (QPI)', numeric: true, mono: true },
+                    { label: 'Fee', mono: true },
+                    { label: 'USD ($314,159/QPI)', numeric: true, mono: true },
                     { label: 'Status' },
                 ],
                 (data.transfers || []).map((t) => [
                     t.id,
                     `${t.fromChain} -> ${t.toChain}`,
                     `${t.amount} ${t.asset}`,
+                    `${t.feeQpi || 0.001} QPI`,
                     formatUsd(t.valueUsd),
                     t.status,
                 ])
             )
         );
     } catch (err) {
-        setFeedback(statusEl, extractApiError(err, 'Unable to load bridge status.'), true);
+        setFeedback(statusEl, extractApiError(err, 'Unable to load QPI Bridge status.'), true);
     }
 }
 
@@ -1376,7 +1463,7 @@ document.getElementById('bridgeForm').addEventListener('submit', async (e) => {
     stepSuccess.classList.remove('success-active');
     btn.disabled = true;
     btn.textContent = 'PENDING Relay...';
-    setFeedback(statusEl, 'Bridge Status: PENDING — Locking and verifying cross-chain proof...');
+    setFeedback(statusEl, 'Bridge Status: PENDING — Verifying 1 QPI = 1 QPI proof (Fee: 0.001 QPI)...');
 
     try {
         await new Promise((resolve) => setTimeout(resolve, 450));
@@ -1391,7 +1478,7 @@ document.getElementById('bridgeForm').addEventListener('submit', async (e) => {
         stepSuccess.classList.add('success-active');
         setFeedback(
             statusEl,
-            `Bridge Status: SUCCESS — ${res.data.transfer.amount} ${res.data.transfer.asset} relayed (${res.data.transfer.fromChain} -> ${res.data.transfer.toChain}). Tx: ${shortHash(res.data.transfer.txHash)}`
+            `Bridge Status: SUCCESS — ${res.data.transfer.amount} ${res.data.transfer.asset} bridged (${res.data.transfer.fromChain} -> ${res.data.transfer.toChain}). Fee: 0.001 QPI · Tx: ${shortHash(res.data.transfer.txHash)}`
         );
         await loadBridgeStatus();
     } catch (err) {
@@ -1400,16 +1487,54 @@ document.getElementById('bridgeForm').addEventListener('submit', async (e) => {
         setFeedback(statusEl, extractApiError(err), true);
     } finally {
         btn.disabled = false;
-        btn.textContent = 'Transfer Cross-Chain';
+        btn.textContent = 'Bridge QPI (Fee: 0.001 QPI)';
     }
 });
 
-// === MODULE 7: DEVELOPER PORTAL & ECOSYSTEM ===
+// === MODULE 7: DEVELOPER PORTAL, QPI TOKENOMICS & ECOSYSTEM ===
 async function loadEcosystemDocs() {
     const fbStatus = document.getElementById('feedbackStatus');
     try {
         const res = await axios.get('/api/ecosystem/overview');
         const data = res.data;
+
+        const tokMount = document.getElementById('qpiTokenomicsBars');
+        if (tokMount) {
+            clearElement(tokMount);
+            (data.qpiTokenomics || []).forEach((item) => {
+                const row = document.createElement('div');
+                row.className = 'tokenomics-row';
+
+                const header = document.createElement('div');
+                header.className = 'tokenomics-header';
+
+                const left = document.createElement('strong');
+                left.textContent = `${item.percent}% — ${item.label}`;
+
+                const right = document.createElement('span');
+                right.className = 'mono accent-text';
+                right.textContent = item.amountLabel;
+
+                header.appendChild(left);
+                header.appendChild(right);
+
+                const track = document.createElement('div');
+                track.className = 'progress-track';
+                const fill = document.createElement('div');
+                fill.className = 'progress-fill';
+                fill.style.width = `${item.percent}%`;
+                track.appendChild(fill);
+
+                const note = document.createElement('span');
+                note.className = 'kpi-meta';
+                note.textContent = item.note;
+
+                row.appendChild(header);
+                row.appendChild(track);
+                row.appendChild(note);
+                tokMount.appendChild(row);
+            });
+        }
 
         const apiMount = document.getElementById('apiDocsList');
         const apiTestOutput = document.getElementById('apiTestOutput');
@@ -1562,6 +1687,351 @@ document.getElementById('feedbackForm').addEventListener('submit', async (e) => 
     }
 });
 
+// === v2.2 SECTION 1: QPI EVERYDAY PAY ===
+async function loadEverydayPayCatalog() {
+    const grid = document.getElementById('qpiPayGrid');
+    const statusEl = document.getElementById('qpiPayStatus');
+    if (!grid) return;
+    try {
+        const res = await axios.get('/api/qpi/pay/catalog');
+        clearElement(grid);
+
+        (res.data || []).forEach((item) => {
+            const card = document.createElement('article');
+            card.className = 'pay-card';
+
+            const head = document.createElement('div');
+            head.className = 'pay-card-head';
+            const title = document.createElement('h3');
+            title.textContent = item.title;
+            const cat = document.createElement('span');
+            cat.className = 'kpi-meta';
+            cat.textContent = item.category;
+            head.appendChild(title);
+            head.appendChild(cat);
+
+            const idrLine = document.createElement('div');
+            idrLine.className = 'mono kpi-meta';
+            idrLine.textContent = `${formatNumber(item.idrAmount)} IDR`;
+
+            const qpiLine = document.createElement('strong');
+            qpiLine.className = 'mono accent-text';
+            qpiLine.textContent = `${item.amountQpi} QPI`;
+
+            const footer = document.createElement('div');
+            footer.className = 'pay-card-footer';
+
+            const usdSpan = document.createElement('span');
+            usdSpan.className = 'mono kpi-meta';
+            usdSpan.textContent = formatUsd(item.valueUsd);
+
+            const payBtn = document.createElement('button');
+            payBtn.type = 'button';
+            payBtn.className = 'btn-primary btn-sm';
+            const baseLabel = `${item.buttonLabel || 'Pay'} with QPI`;
+            payBtn.textContent = baseLabel;
+
+            payBtn.addEventListener('click', async () => {
+                payBtn.disabled = true;
+                payBtn.textContent = 'Processing...';
+                try {
+                    const payRes = await axios.post('/api/qpi/pay', {
+                        address: appState.selectedWalletAddress,
+                        itemName: item.title,
+                        amountQpi: item.amountQpi,
+                        idrAmount: item.idrAmount,
+                        type: 'pay',
+                        recipient: item.recipient,
+                    });
+                    setFeedback(statusEl, `${payRes.data.message} · Paid ${item.amountQpi} QPI for ${item.title} · Wallet History +1`);
+                    showToast(payRes.data.message);
+                    await inspectWallet(appState.selectedWalletAddress);
+                    await loadNetworkData();
+                } catch (err) {
+                    const msg = extractApiError(err);
+                    setFeedback(statusEl, msg, true);
+                    showToast(msg, true);
+                } finally {
+                    payBtn.disabled = false;
+                    payBtn.textContent = baseLabel;
+                }
+            });
+
+            footer.appendChild(usdSpan);
+            footer.appendChild(payBtn);
+
+            card.appendChild(head);
+            card.appendChild(idrLine);
+            card.appendChild(qpiLine);
+            card.appendChild(footer);
+            grid.appendChild(card);
+        });
+    } catch (err) {
+        setFeedback(statusEl, extractApiError(err, 'Unable to load QPI Pay catalog.'), true);
+    }
+}
+
+// === v2.2 SECTION 2: QPI STAKING ===
+function renderStakingSummary() {
+    const elStaked = document.getElementById('myStakedQpi');
+    const elRewards = document.getElementById('myRewardsQpi');
+    const elBal = document.getElementById('stakingWalletBalance');
+    if (elStaked) elStaked.textContent = `${formatQpi(appState.staking.stakedQpi)} QPI`;
+    if (elRewards) elRewards.textContent = `${appState.staking.rewardsQpi.toFixed(3)} QPI`;
+    if (elBal) elBal.textContent = `${formatQpi(appState.staking.balance)} QPI`;
+}
+
+async function loadStakingSection() {
+    const grid = document.getElementById('qpiStakingPlansGrid');
+    const statusEl = document.getElementById('qpiStakingStatus');
+    if (!grid) return;
+    try {
+        const res = await axios.get(`/api/qpi/staking/${encodeURIComponent(appState.selectedWalletAddress)}`);
+        const data = res.data;
+        appState.staking.stakedQpi = Number(data.stakedQpi || 0);
+        appState.staking.balance = Number(data.balance || 0);
+        if (data.rewardsQpi > appState.staking.rewardsQpi) {
+            appState.staking.rewardsQpi = Number(data.rewardsQpi);
+        }
+        renderStakingSummary();
+        syncActiveWalletDisplay(data.address, data.balance);
+
+        clearElement(grid);
+        (data.plans || []).forEach((plan) => {
+            const card = document.createElement('article');
+            card.className = 'staking-plan-card';
+
+            const title = document.createElement('h3');
+            title.textContent = `${plan.name} · ${plan.durationLabel}`;
+
+            const apyEl = document.createElement('strong');
+            apyEl.className = 'mono accent-text';
+            apyEl.textContent = `APY ${plan.apy}%`;
+
+            const minEl = document.createElement('span');
+            minEl.className = 'staking-plan-meta mono';
+            minEl.textContent = `Min ${plan.minQpi} QPI · Fixed $314,159/QPI`;
+
+            const form = document.createElement('form');
+            form.className = 'staking-inline-form';
+
+            const input = document.createElement('input');
+            input.type = 'number';
+            input.step = '0.1';
+            input.min = String(plan.minQpi);
+            input.value = String(plan.minQpi);
+            input.setAttribute('aria-label', `${plan.name} stake amount in QPI`);
+            input.required = true;
+
+            const stakeBtn = document.createElement('button');
+            stakeBtn.type = 'submit';
+            stakeBtn.className = 'btn-primary btn-sm';
+            stakeBtn.textContent = 'Stake';
+
+            form.addEventListener('submit', async (e) => {
+                e.preventDefault();
+                stakeBtn.disabled = true;
+                stakeBtn.textContent = 'Staking...';
+                try {
+                    const stakeRes = await axios.post('/api/qpi/stake', {
+                        address: appState.selectedWalletAddress,
+                        planId: plan.id,
+                        amount: Number(input.value),
+                    });
+                    appState.staking.stakedQpi = Number(stakeRes.data.stakedQpi || 0);
+                    appState.staking.balance = Number(stakeRes.data.balance || 0);
+                    renderStakingSummary();
+                    setFeedback(statusEl, `${stakeRes.data.message} Staked ${input.value} QPI in ${plan.name} (${plan.apy}% APY).`);
+                    showToast(stakeRes.data.message);
+                    await inspectWallet(appState.selectedWalletAddress);
+                } catch (err) {
+                    const msg = extractApiError(err);
+                    setFeedback(statusEl, msg, true);
+                    showToast(msg, true);
+                } finally {
+                    stakeBtn.disabled = false;
+                    stakeBtn.textContent = 'Stake';
+                }
+            });
+
+            form.appendChild(input);
+            form.appendChild(stakeBtn);
+
+            card.appendChild(title);
+            card.appendChild(apyEl);
+            card.appendChild(minEl);
+            card.appendChild(form);
+            grid.appendChild(card);
+        });
+    } catch (err) {
+        setFeedback(statusEl, extractApiError(err, 'Unable to load QPI Staking plans.'), true);
+    }
+}
+
+function startStakingRewardTicker() {
+    if (appState.stakingTimerId) clearInterval(appState.stakingTimerId);
+    appState.stakingTimerId = window.setInterval(() => {
+        if (appState.staking.stakedQpi > 0) {
+            appState.staking.rewardsQpi = Number((appState.staking.rewardsQpi + 0.001).toFixed(6));
+            renderStakingSummary();
+        }
+    }, 5000);
+}
+
+const claimRewardsBtn = document.getElementById('claimRewardsBtn');
+if (claimRewardsBtn) {
+    claimRewardsBtn.addEventListener('click', async () => {
+        const statusEl = document.getElementById('qpiStakingStatus');
+        claimRewardsBtn.disabled = true;
+        claimRewardsBtn.textContent = 'Claiming...';
+        try {
+            const res = await axios.post('/api/qpi/unstake', {
+                address: appState.selectedWalletAddress,
+                claimOnly: true,
+                simulatedRewards: appState.staking.rewardsQpi,
+            });
+            appState.staking.rewardsQpi = 0;
+            appState.staking.balance = Number(res.data.balance || appState.staking.balance);
+            renderStakingSummary();
+            setFeedback(statusEl, `${res.data.message} Credited ${formatQpi(res.data.claimedRewardsQpi)} QPI to wallet.`);
+            showToast(res.data.message);
+            await inspectWallet(appState.selectedWalletAddress);
+        } catch (err) {
+            const msg = extractApiError(err);
+            setFeedback(statusEl, msg, true);
+            showToast(msg, true);
+        } finally {
+            claimRewardsBtn.disabled = false;
+            claimRewardsBtn.textContent = 'Claim Rewards';
+        }
+    });
+}
+
+const unstakeAllBtn = document.getElementById('unstakeAllBtn');
+if (unstakeAllBtn) {
+    unstakeAllBtn.addEventListener('click', async () => {
+        const statusEl = document.getElementById('qpiStakingStatus');
+        unstakeAllBtn.disabled = true;
+        unstakeAllBtn.textContent = 'Unstaking...';
+        try {
+            const res = await axios.post('/api/qpi/unstake', {
+                address: appState.selectedWalletAddress,
+                claimOnly: false,
+                simulatedRewards: appState.staking.rewardsQpi,
+            });
+            appState.staking.stakedQpi = 0;
+            appState.staking.rewardsQpi = 0;
+            appState.staking.balance = Number(res.data.balance || appState.staking.balance);
+            renderStakingSummary();
+            setFeedback(statusEl, `${res.data.message} Returned ${formatQpi(res.data.unstakedQpi)} QPI + rewards.`);
+            showToast(res.data.message);
+            await inspectWallet(appState.selectedWalletAddress);
+        } catch (err) {
+            const msg = extractApiError(err);
+            setFeedback(statusEl, msg, true);
+            showToast(msg, true);
+        } finally {
+            unstakeAllBtn.disabled = false;
+            unstakeAllBtn.textContent = 'Unstake All';
+        }
+    });
+}
+
+// === v2.2 SECTION 3: QPI MERCHANT ===
+async function loadMerchants() {
+    const listEl = document.getElementById('merchantList');
+    const statusEl = document.getElementById('qpiMerchantStatus');
+    if (!listEl) return;
+    try {
+        const res = await axios.get('/api/qpi/merchants');
+        clearElement(listEl);
+
+        (res.data || []).forEach((m) => {
+            const card = document.createElement('article');
+            card.className = 'merchant-card';
+
+            const storeTitle = document.createElement('h3');
+            storeTitle.textContent = m.storeName;
+
+            const prodLine = document.createElement('p');
+            prodLine.className = 'kpi-meta';
+            prodLine.textContent = `Produk: ${m.productName}`;
+
+            const priceLine = document.createElement('strong');
+            priceLine.className = 'mono accent-text';
+            priceLine.textContent = `${m.priceQpi} QPI (${formatUsd(m.priceUsd || m.priceQpi * PI_VALUE_USD)})`;
+
+            const buyBtn = document.createElement('button');
+            buyBtn.type = 'button';
+            buyBtn.className = 'btn-primary btn-sm';
+            buyBtn.textContent = 'Buy with QPI';
+            buyBtn.addEventListener('click', async () => {
+                buyBtn.disabled = true;
+                buyBtn.textContent = 'Paying...';
+                try {
+                    const payRes = await axios.post('/api/qpi/pay', {
+                        address: appState.selectedWalletAddress,
+                        itemName: `${m.storeName} — ${m.productName}`,
+                        amountQpi: m.priceQpi,
+                        type: 'merchant',
+                        recipient: m.storeName,
+                    });
+                    setFeedback(statusEl, `${payRes.data.message} · Purchased ${m.productName} from ${m.storeName} (${m.priceQpi} QPI).`);
+                    showToast(payRes.data.message);
+                    await inspectWallet(appState.selectedWalletAddress);
+                    await loadNetworkData();
+                } catch (err) {
+                    const msg = extractApiError(err);
+                    setFeedback(statusEl, msg, true);
+                    showToast(msg, true);
+                } finally {
+                    buyBtn.disabled = false;
+                    buyBtn.textContent = 'Buy with QPI';
+                }
+            });
+
+            card.appendChild(storeTitle);
+            card.appendChild(prodLine);
+            card.appendChild(priceLine);
+            card.appendChild(buyBtn);
+            listEl.appendChild(card);
+        });
+    } catch (err) {
+        setFeedback(statusEl, extractApiError(err, 'Unable to load QPI Merchants.'), true);
+    }
+}
+
+const createMerchantForm = document.getElementById('createMerchantForm');
+if (createMerchantForm) {
+    createMerchantForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const btn = document.getElementById('createMerchantBtn');
+        const statusEl = document.getElementById('qpiMerchantStatus');
+        btn.disabled = true;
+        btn.textContent = 'Creating...';
+        try {
+            const res = await axios.post('/api/qpi/merchant', {
+                storeName: document.getElementById('merchantStoreName').value,
+                productName: document.getElementById('merchantProductName').value,
+                priceQpi: Number(document.getElementById('merchantPriceQpi').value),
+                ownerAddress: appState.selectedWalletAddress,
+            });
+            document.getElementById('merchantStoreName').value = '';
+            document.getElementById('merchantProductName').value = '';
+            setFeedback(statusEl, `${res.data.message} Added ${res.data.merchant.storeName}.`);
+            showToast(res.data.message);
+            await loadMerchants();
+        } catch (err) {
+            const msg = extractApiError(err);
+            setFeedback(statusEl, msg, true);
+            showToast(msg, true);
+        } finally {
+            btn.disabled = false;
+            btn.textContent = 'Create Merchant';
+        }
+    });
+}
+
 // === INITIALIZATION ===
 (function initApp() {
     const initialHash = (window.location.hash || '').replace('#', '');
@@ -1569,6 +2039,11 @@ document.getElementById('feedbackForm').addEventListener('submit', async (e) => 
     const startModule = validModules.includes(initialHash) ? initialHash : 'dashboard';
     switchModule(startModule);
     loadNetworkData();
+    loadWalletModule();
+    loadEverydayPayCatalog();
+    loadStakingSection();
+    loadMerchants();
     fetchNFTs();
     startAutoBlockTicker();
+    startStakingRewardTicker();
 })();
