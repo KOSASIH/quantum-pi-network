@@ -3,101 +3,78 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="description" content="Quantum Pi Network - A decentralized platform for creating, managing, and trading NFTs.">
-    <meta name="keywords" content="Quantum Pi, NFTs, Decentralized, Blockchain, Oracle">
-    <title>Quantum Pi Network</title>
-    <link rel="icon" type="image/png" href="images/favicon.png">
+    <meta name="description" content="Quantum Pi Network Static Portal - The Parent Technology of All Quantum Pi Technologies. Pi Coin ($314,159 GCV), Holographic NFTs, and Quantum Oracle.">
+    <meta name="keywords" content="Quantum Pi Network, Pi Coin, Holographic NFT, Quantum Oracle, KOSASIH, Cijoho 001">
+    <title>Quantum Pi Network | Classic Static Portal</title>
+    <link rel="icon" type="image/png" href="images/Quantum-Pi-logo.png">
     <link rel="stylesheet" href="styles/main.css">
     <link rel="stylesheet" href="styles/responsive.css">
     <link rel="stylesheet" href="styles/theme.css">
-    <script src="https://cdn.jsdelivr.net/npm/web3/dist/web3.min.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script> <!-- For better alerts -->
 </head>
 <body>
-    <header>
-        <img src="images/logo.png" alt="Quantum Pi Network Logo" id="logo">
-        <nav>
+    <header class="portal-header">
+        <div class="portal-brand">
+            <img src="images/Quantum-Pi-logo.png" alt="Quantum Pi Network Logo" id="logo">
+            <div>
+                <span class="portal-title">Quantum Pi Network</span>
+                <span class="portal-sub">Classic Static Portal &bull; 1 Pi Coin = $314,159</span>
+            </div>
+        </div>
+        <nav aria-label="Portal Navigation">
             <ul>
+                <li><a href="/">Full App</a></li>
                 <li><a href="#home">Home</a></li>
-                <li><a href="#about">About</a></li>
                 <li><a href="#nfts">NFTs</a></li>
-                <li><a href="#contact">Contact</a></li>
                 <li><a href="#oracle">Oracle</a></li>
             </ul>
         </nav>
     </header>
-    
-    <main>
-        <section id="home">
-            <h1>Welcome to Quantum Pi Network</h1>
-            <img src="images/banner.jpg" alt="Banner Image" class="banner">
-            <p>Quantum Pi Network is a decentralized platform for creating, managing, and trading NFTs.</p>
-            <button onclick="connectWallet()">Connect Wallet</button>
+
+    <main class="portal-main">
+        <section id="home" class="portal-card hero-card">
+            <div class="hero-copy">
+                <h1>Quantum Pi Network Portal</h1>
+                <p>The Parent Technology of All Quantum Pi Technologies &mdash; operated under KOSASIH / Cijoho 001.</p>
+                <p class="portal-note">Simulated Pi Coin Value: <strong>$314,159</strong> (Global Consensus Value demonstration)</p>
+                <div class="action-row">
+                    <button type="button" id="connectWalletBtn">Connect / Inspect Pi Wallet</button>
+                    <a class="portal-link-btn" href="/">Open Full 7-Module Console</a>
+                </div>
+                <div id="walletPortalStatus" class="status-banner" aria-live="polite"></div>
+            </div>
+            <img src="images/Quantum-Pi-banner.png" alt="Quantum Pi Network Banner" class="banner">
         </section>
-        
-        <section id="nfts">
-            <h2>Featured NFTs</h2>
-            <img src="images/nft-example.png" alt="Example NFT" class="nft-example">
-            <p>Details about featured NFTs.</p>
-            <button onclick="createNFT()">Create NFT</button>
+
+        <section id="nfts" class="portal-card">
+            <div class="nft-grid">
+                <div>
+                    <h2>Featured Holographic NFTs</h2>
+                    <p>Explore holographic artifacts anchored on Quantum Pi Network or mint a new artifact directly to the marketplace registry.</p>
+                    <div id="portalNftList" class="nft-list"></div>
+                    <div class="action-row">
+                        <button type="button" id="mintPortalNftBtn">Mint Sample Holographic NFT</button>
+                    </div>
+                    <div id="nftPortalStatus" class="status-banner" aria-live="polite"></div>
+                </div>
+                <img src="images/1.nft-example.jpg" alt="Example Holographic NFT" class="nft-example">
+            </div>
         </section>
-        
-        <section id="oracle">
-            <h2>Decentralized Oracle</h2>
-            <p>Our decentralized oracle provides secure and reliable data feeds for your smart contracts.</p>
-            <button onclick="requestData()">Request Data</button>
+
+        <section id="oracle" class="portal-card">
+            <h2>Quantum Decentralized Oracle</h2>
+            <p>Query real-time Mainnet Proof of Quantum Stake telemetry and QKD session entropy from the Quantum Pi Oracle endpoint.</p>
+            <div class="oracle-controls">
+                <input type="text" id="oracleQueryInput" value="Verify Pi Coin $314,159 GCV & PoQS Block Height" aria-label="Oracle Query">
+                <button type="button" id="requestOracleBtn">Request Oracle Data</button>
+            </div>
+            <pre id="oraclePortalOutput" class="oracle-output">Ready to query Quantum Pi Oracle...</pre>
         </section>
     </main>
-    
-    <footer>
-        <p>&copy; 2023 Quantum Pi Network. All rights reserved.</p>
-    </footer>
-    
-    <script src="scripts/main.js"></script>
-    <script>
-        let web3;
-        let contract;
 
-        // Connect to the user's wallet
-        async function connectWallet() {
-            if (window.ethereum) {
-                try {
-                    await window.ethereum.request({ method: 'eth_requestAccounts' });
-                    web3 = new Web3(window.ethereum);
-                    console.log("Wallet connected");
-                    Swal.fire('Success!', 'Wallet connected successfully!', 'success');
-                } catch (error) {
-                    console.error("Error connecting to wallet: ", error);
-                    Swal.fire('Error!', 'Failed to connect wallet: ' + error.message, 'error');
-                }
-            } else {
-                Swal.fire('Warning!', 'Please install MetaMask!', 'warning');
-            }
-        }
-        
-        // Create a new NFT
-        async function createNFT() {
-            // Call the createNFT function in your smart contract
-            try {
-                // Example: await contract.methods.createNFT(...).send({ from: accounts[0] });
-                Swal.fire('Success!', 'NFT created successfully!', 'success');
-            } catch (error) {
-                console.error('Error creating NFT: ', error);
-                Swal.fire('Error!', 'Failed to create NFT: ' + error.message, 'error');
-            }
-        }
-        
-        // Request data from the decentralized oracle
-        async function requestData() {
-            // Call the requestData function in your smart contract
-            try {
-                // Example: await contract.methods.requestData(...).send({ from: accounts[0] });
-                Swal.fire('Success!', 'Data request submitted successfully!', 'success');
-            } catch (error) {
-                console.error('Error requesting data: ', error);
-                Swal.fire('Error!', 'Failed to request data: ' + error.message, 'error');
-            }
-        }
-    </script>
+    <footer class="portal-footer">
+        <p>&copy; 2023 Quantum Pi Network. All rights reserved. &bull; MIT + PIOS License &bull; KOSASIH / Cijoho 001</p>
+    </footer>
+
+    <script src="quantum-oracle.js"></script>
 </body>
-</html
+</html>

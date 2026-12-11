@@ -1,1 +1,203 @@
+:root {
+    --bg: #050814;
+    --surface: #0b1124;
+    --border: rgba(56, 189, 248, 0.22);
+    --text: #e2e8f0;
+    --muted: #94a3b8;
+    --cyan: #38bdf8;
+    --violet: #a855f7;
+    --emerald: #34d399;
+}
 
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    font-family: 'Plus Jakarta Sans', 'Segoe UI', system-ui, sans-serif;
+    background: radial-gradient(circle at top right, rgba(56, 189, 248, 0.14), transparent 45%), var(--bg);
+    color: var(--text);
+    line-height: 1.6;
+}
+
+.portal-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 16px 28px;
+    background: rgba(5, 8, 20, 0.9);
+    border-bottom: 1px solid var(--border);
+}
+
+.portal-brand {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+#logo {
+    width: 44px;
+    height: 44px;
+    border-radius: 10px;
+    object-fit: cover;
+    border: 1px solid var(--border);
+}
+
+.portal-title {
+    display: block;
+    font-weight: 700;
+    font-size: 1.05rem;
+}
+
+.portal-sub {
+    display: block;
+    font-size: 0.8rem;
+    color: var(--cyan);
+}
+
+nav ul {
+    display: flex;
+    flex-wrap: wrap;
+    list-style: none;
+    gap: 16px;
+    margin: 0;
+    padding: 0;
+}
+
+nav a {
+    color: var(--text);
+    text-decoration: none;
+    font-size: 0.92rem;
+    font-weight: 500;
+}
+
+nav a:hover {
+    color: var(--cyan);
+}
+
+.portal-main {
+    max-width: 1080px;
+    margin: 0 auto;
+    padding: 28px 20px 48px;
+    display: grid;
+    gap: 24px;
+}
+
+.portal-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 24px;
+}
+
+.hero-card {
+    display: grid;
+    grid-template-columns: 1.2fr 1fr;
+    gap: 24px;
+    align-items: center;
+}
+
+.banner,
+.nft-example {
+    width: 100%;
+    border-radius: 12px;
+    border: 1px solid var(--border);
+    object-fit: cover;
+}
+
+.nft-grid {
+    display: grid;
+    grid-template-columns: 1.3fr 0.9fr;
+    gap: 24px;
+    align-items: start;
+}
+
+.action-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-top: 16px;
+}
+
+button,
+.portal-link-btn {
+    background: linear-gradient(135deg, var(--cyan), var(--violet));
+    color: #040711;
+    font-weight: 700;
+    border: none;
+    border-radius: 8px;
+    padding: 10px 16px;
+    cursor: pointer;
+    text-decoration: none;
+    font-size: 0.9rem;
+}
+
+.portal-link-btn {
+    background: transparent;
+    color: var(--cyan);
+    border: 1px solid var(--border);
+}
+
+.oracle-controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin: 12px 0;
+}
+
+.oracle-controls input {
+    flex: 1 1 280px;
+    padding: 10px 12px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: #060a18;
+    color: var(--text);
+}
+
+.status-banner {
+    margin-top: 12px;
+    font-size: 0.9rem;
+    color: var(--emerald);
+}
+
+.nft-list {
+    display: grid;
+    gap: 10px;
+    margin: 12px 0;
+}
+
+.nft-row {
+    padding: 10px 12px;
+    border-radius: 10px;
+    background: rgba(15, 23, 42, 0.75);
+    border: 1px solid rgba(148, 163, 184, 0.16);
+    font-size: 0.88rem;
+}
+
+.oracle-output {
+    background: #040711;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px;
+    overflow-x: auto;
+    font-size: 0.85rem;
+    color: var(--cyan);
+}
+
+.portal-footer {
+    text-align: center;
+    padding: 20px;
+    color: var(--muted);
+    border-top: 1px solid var(--border);
+    font-size: 0.85rem;
+}
+
+@media (max-width: 760px) {
+    .hero-card,
+    .nft-grid {
+        grid-template-columns: 1fr;
+    }
+}

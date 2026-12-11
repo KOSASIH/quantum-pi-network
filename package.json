@@ -19,12 +19,15 @@
     "testEnvironment": "node"
   },
   "dependencies": {
-    "express": "^4.17.1",
-    "web3": "^1.5.0",
-    "dotenv": "^8.2.0",
-    "quantum-sdk": "^1.0.0",
     "axios": "^0.21.1",
-    "cors": "^2.8.5"
+    "cors": "^2.8.5",
+    "dotenv": "^8.2.0",
+    "express": "^4.17.1",
+    "jsonwebtoken": "^9.0.3",
+    "mongoose": "^9.13.2",
+    "quantum-sdk": "^1.0.0",
+    "supertest": "^7.3.2",
+    "web3": "^1.5.0"
   },
   "devDependencies": {
     "jest": "^26.6.0",
@@ -50,4 +53,4 @@
   "bugs": {
     "url": "https://github.com/KOSASIH/quantum-pi-network/issues"
   }
-  }
+}
